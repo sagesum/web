@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>架构配置 · CatAndFishFramework</title>
+<link rel="stylesheet" href="detail.css">
+</head>
+<body>
+<main>
+  <header>
+    <a href="../framework-layers-preview.html#unity">← 返回框架结构图</a>
+    <h1>架构配置</h1>
+    <p>配置决定这一次启动要装配哪些类型。</p>
+  </header>
+  <article class="topic">
+    <section>
+      <h2>相关类型与职责</h2>
+      <p>ArchitectureConfig 保存 Service、Model 与接口绑定。ArchitectureManifest 是 Builder 使用的 C# 清单。</p>
+    </section>
+    <section>
+      <h2>怎么用</h2>
+      <p>在启动器 Inspector 里选中配置，登记所需类型，再为用到的服务接口选择实现。下面是等价的纯 C# 登记方式。</p>
+      <pre><code>// 使用架构配置时，由 Inspector 完成这一组登记。
+var manifest = new ArchitectureManifest()
+    .AddModel&lt;PlayerInventory&gt;()
+    .AddService&lt;ShopService&gt;();
+manifest.Validate();</code></pre>
+    </section>
+    <section>
+      <h2>调用链</h2>
+      <figure class="diagram">
+        <figcaption>Inspector 配置如何进入运行时</figcaption>
+        <ol class="diagram-flow">
+          <li><strong>配置资源</strong><span>登记 Model、Service 和绑定</span></li>
+          <li><strong>CreateManifest</strong><span>解析类型与接口</span></li>
+          <li><strong>Validate</strong><span>生成装配计划</span></li>
+        </ol>
+      </figure>
+      <ol class="call-chain">
+        <li>CreateManifest() 将配置中的类型名解析为 System.Type。</li>
+        <li>按类别调用 AddService() 和 AddModel()，再应用配置里的 Bind()。</li>
+        <li>BuildPlan() 验证并返回装配计划。Build() 还会把已验证的清单交给 Builder 创建架构。</li>
+      </ol>
+    </section>
+    <section>
+      <h2>使用边界</h2>
+      <p>类型改名后，如果配置中的类型名已经失效，需要重新选择该类型。</p>
+    </section>
+    <section>
+      <h2>相关条目</h2>
+      <ul>
+        <li><a href="core-modules.html">引入功能模块</a></li>
+        <li><a href="core-composition.html">装配与生命周期</a></li>
+      </ul>
+    </section>
+  </article>
+</main>
+</body>
+</html>

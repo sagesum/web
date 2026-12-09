@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CatAndFishFramework · 功能模块</title>
+<style>
+  :root { color-scheme: dark; --page: #0c1521; --panel: #142333; --ink: #f0f5fc; --muted: #a8b9ca; --line: #34485b; --accent: #7de3cb; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; background: var(--page); color: var(--ink); }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { width: min(100% - 36px, 1040px); margin: auto; padding: clamp(28px, 6vh, 64px) 0 48px; }
+  h1 { margin: 16px 0 10px; font-size: clamp(2rem, 6vw, 3.8rem); letter-spacing: -.045em; }
+  h2 { margin: 0; font-size: 1.4rem; }
+  a { color: var(--accent); text-underline-offset: 4px; }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+  article p { color: var(--muted); line-height: 1.65; }
+  .grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+  article { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: clamp(14px, 3vw, 23px); scroll-margin: 14px; }
+  article:target { border-color: var(--accent); }
+  article .type { margin: 4px 0 0; color: var(--accent); font: .8rem Consolas, monospace; overflow-wrap: anywhere; }
+  article .example { color: var(--ink); }
+  pre { background: var(--page); border: 1px solid var(--line); border-radius: 6px; padding: 11px; margin-bottom: 0; overflow: auto; line-height: 1.55; tab-size: 4; }
+  code { font-family: Consolas, monospace; }
+  @media (max-width: 680px) { .grid { grid-template-columns: minmax(0,1fr); } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a href="framework-layers-preview.html">← 返回框架结构图</a>
+    <h1>功能模块</h1>
+  </header>
+  <div class="grid">
+    <article id="resources">
+      <h2><a href="details/module-resources.html">资源加载 →</a></h2>
+      <p class="type">IResourceService</p>
+      <p>用地址或 AssetReference 加载 Prefab、材质、图片等资源。Addressables 负责加载依赖和引用计数，框架服务负责提供统一入口。</p>
+    </article>
+    <article id="pool">
+      <h2><a href="details/module-pool.html">对象池 →</a></h2>
+      <p class="type">GameObjectPoolService · ObjectPoolService</p>
+      <p>复用高频出现的 GameObject 和普通 C# 对象。GameObject 池可按资源地址和池名区分用途，普通对象池按类型获取。</p>
+    </article>
+    <article id="ui">
+      <h2><a href="details/module-ui.html">界面 →</a></h2>
+      <p class="type">IUIService · UIView</p>
+      <p>打开、关闭和管理 uGUI 视图，提供分层、父子视图和生命周期。UIView 可以在打开时订阅 Model，并随关闭清理订阅。</p>
+    </article>
+    <article id="save">
+      <h2><a href="details/module-save.html">存档 →</a></h2>
+      <p class="type">SaveService</p>
+      <p>按槽位把业务数据保存到本地 JSON，再读回指定类型。业务可以选择保存时机和持久化的数据。</p>
+    </article>
+    <article id="scene">
+      <h2><a href="details/module-scene.html">场景切换 →</a></h2>
+      <p class="type">SceneService</p>
+      <p>异步加载目标场景。调用时可以指定加载场景，也可以指定加载界面。</p>
+    </article>
+    <article id="network">
+      <h2><a href="details/module-network.html">网络 →</a></h2>
+      <p class="type">NetworkService</p>
+      <p>管理开房、加入、消息和断线恢复，提供房间状态、玩家数据和网络对象同步。连接可由 TCP 或 Steam 传输承担。</p>
+    </article>
+  </div>
+</main>
+</body>
+</html>

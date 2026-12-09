@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture · CatAndFishFramework</title>
+<link rel="stylesheet" href="detail.css">
+</head>
+<body>
+<main>
+  <header>
+    <a href="../framework-layers-preview.html#architecture">← 返回框架结构图</a>
+    <h1>Architecture</h1>
+    <p>运行中的框架通过哪个入口获取共享实例？</p>
+  </header>
+  <article class="topic">
+    <section>
+      <h2>相关类型与职责</h2>
+      <p>Architecture 持有 IoC 容器、事件通道和已初始化对象。IArchitecture 暴露查询、生命周期及事件入口。</p>
+    </section>
+    <section>
+      <h2>怎么用</h2>
+      <p>装配完成后，按登记的类型或绑定接口获取实例。</p>
+      <pre><code>// 使用已经成功启动的架构。
+var architecture = Architecture.Instance;
+var inventory = architecture.GetModel&lt;PlayerInventory&gt;();
+var shop = architecture.GetService&lt;ShopService&gt;();</code></pre>
+    </section>
+    <section>
+      <h2>调用链</h2>
+      <figure class="diagram">
+        <figcaption>调用方如何找到共享实例</figcaption>
+        <ol class="diagram-flow">
+          <li><strong>调用方</strong><span>请求 Model 或 Service</span></li>
+          <li><strong>Architecture</strong><span>按类型查找</span></li>
+          <li><strong>IoC 容器</strong><span>返回已注册的实例</span></li>
+        </ol>
+      </figure>
+      <ol class="call-chain">
+        <li>GetModel&lt;T&gt;() 和 GetService&lt;T&gt;() 进入相同的 Require&lt;T&gt;() 查询。</li>
+        <li>IoC 按登记类型查找对象，已绑定接口解析到同一个实例。</li>
+        <li>Destroy() 先清理事件通道，再释放已登记且实现 IDisposable 的对象，最后清空容器和静态入口。</li>
+      </ol>
+    </section>
+    <section>
+      <h2>使用边界</h2>
+      <p>未登记的类型查询会报错。能读到 Instance 时，架构可能仍处于初始化阶段。</p>
+    </section>
+    <section>
+      <h2>相关条目</h2>
+      <ul>
+        <li><a href="core-service.html">Service</a></li>
+        <li><a href="core-model.html">Model</a></li>
+        <li><a href="core-events.html">事件</a></li>
+      </ul>
+    </section>
+  </article>
+</main>
+</body>
+</html>

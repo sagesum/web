@@ -2,6 +2,9 @@
  *
  * Home 的根节点是 <div>，Resume 的根节点是 <div class="resume-page">，
  * 用 :not(.resume-page) 把两者区分开，不用给 Home 加 className。
+ *
+ * 版式：标题、名句、状态行三块整体居中（父容器 align-items + text-align 双保险）。
+ * 交互：标题逐字避让鼠标、名句逐字悬浮，都在文件后半段。
  */
 
 #root > div:not(.resume-page) {
@@ -13,10 +16,20 @@
     justify-content: center;
     gap: 14px;
 
+    /* 三块内部文字全部居中 */
+    text-align: center;
+
     padding: 90px var(--gutter);
 }
 
+/* ==========================================================================
+   标题：逐字避让鼠标
+   ========================================================================== */
+
 #root > div:not(.resume-page) > h2 {
+    /* 给下面的 span 当 offsetParent —— 避让计算靠 offsetLeft / offsetTop */
+    position: relative;
+
     margin: 0;
     font-size: 46px;
     line-height: 1.15;
@@ -24,10 +37,289 @@
     color: var(--text-h);
 }
 
-/* 那个空的 <h3> 不该占位 */
-#root > div:not(.resume-page) > h3:empty {
-    display: none;
+/* 位移由 home.tsx 直接写 style，这里只负责平滑回弹。
+ * 必须是 inline-block 才能吃 transform；JSX 数组渲染不会在相邻 span
+ * 之间插入文本节点，所以不会多出字缝里的空白。
+ *
+ * 渐变：theme.css 给 h2 用的是 background-clip: text + 透明字，
+ * 但那个裁剪只管 h2 自己的文字 —— 字挪进 span 之后，h2 里一个字都没有，
+ * 父级的渐变透不下来，字会直接变透明。
+ * 所以每个 span 自己铺同一幅渐变，再用 background-size / position
+ * 把它裁成"整句渐变里属于自己的那一段"，位置由 home.tsx 算好写进 style。 */
+#root > div:not(.resume-page) > h2 > span {
+    display: inline-block;
+
+    background: var(--hero-grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+
+    transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
+
+/* ==========================================================================
+   名句
+   ========================================================================== */
+
+#root > div:not(.resume-page) > .hero-intro {
+    width: 100%;
+    max-width: 640px;
+
+    /* blockquote 自带 margin 和左边框，全部重置 */
+    margin-block: 18px 0;
+    margin-inline: 0;
+    border: 0;
+    text-align: center;
+}
+
+#root > div:not(.resume-page) > .hero-intro > p {
+    margin: 0;
+    font-size: 24px;
+    line-height: 1.75;
+    letter-spacing: 0.04em;
+    color: var(--text-h);
+    text-wrap: pretty;
+}
+
+/* 拆成单字只是为了能逐个悬浮：静态显示，没有入场动画 */
+#root > div:not(.resume-page) > .hero-intro > p > span {
+    display: inline-block;
+
+    translate: 0 0;
+    transition:
+        translate 0.32s cubic-bezier(0.2, 0.7, 0.3, 1),
+        color 0.32s ease,
+        text-shadow 0.32s ease;
+}
+
+/* 标点保持 inline，避免逗号独占一格、字距被撑开 */
+#root > div:not(.resume-page) > .hero-intro > p > span.is-punct {
+    display: inline;
+}
+
+#root > div:not(.resume-page) > .hero-intro > p > span:hover {
+    translate: 0 -6px;
+    color: var(--brand);
+    text-shadow: 0 0 22px color-mix(in srgb, var(--brand) 55%, transparent);
+}
+
+/* ==========================================================================
+   状态行
+   ========================================================================== */
+
+#root > div:not(.resume-page) > .hero-stats {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 10px 0 0;
+
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    color: var(--text);
+}
+
+/* 项之间的小圆点，不额外占 gap */
+#root > div:not(.resume-page) > .hero-stats > span + span::before {
+    content: "";
+    display: inline-block;
+    width: 3px;
+    height: 3px;
+    margin-inline-end: 10px;
+    border-radius: 50%;
+    background: currentColor;
+    vertical-align: middle;
+    opacity: 0.6;
+}
+
+/* 健康状态：运行中是品牌色的呼吸灯，后端离线转成告警红并停掉呼吸 */
+#root > div:not(.resume-page) > .hero-stats > .hero-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--brand);
+    opacity: 0.9;
+}
+
+#root > div:not(.resume-page) > .hero-stats > .hero-live.is-down {
+    color: var(--danger);
+    opacity: 1;
+}
+
+/* 这一项自带圆点，不要再吃上面那个 ::before */
+#root > div:not(.resume-page) > .hero-stats > .hero-live::before {
+    content: none;
+}
+
+/* 圆点吃 currentColor，跟着父级在青 / 红之间切换 */
+#root > div:not(.resume-page) > .hero-stats > .hero-live > .hero-live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 8px currentColor;
+    animation: live-pulse 2.4s ease-in-out infinite;
+}
+
+#root > div:not(.resume-page) > .hero-stats > .hero-live.is-down > .hero-live-dot {
+    animation: none;
+}
+
+@keyframes live-pulse {
+    0%,
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    50% {
+        opacity: 0.35;
+        transform: scale(0.82);
+    }
+}
+
+/* ==========================================================================
+   最近更新
+   ========================================================================== */
+
+/* 与名句同宽（640），上面一条细线把它和门面隔开 */
+#root > div:not(.resume-page) > .hero-recent {
+    width: 100%;
+    max-width: 640px;
+    margin-top: 18px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+}
+
+#root > div:not(.resume-page) > .hero-recent > .hero-recent-label {
+    display: block;
+    margin-bottom: 10px;
+
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: 0.18em;
+    color: var(--text);
+    opacity: 0.52;
+    text-align: left;
+}
+
+#root > div:not(.resume-page) > .hero-recent > ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+#root > div:not(.resume-page) > .hero-recent li > a {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 18px;
+
+    padding: 8px 0;
+    color: var(--text);
+    text-decoration: none;
+
+    transition: color 0.2s ease, transform 0.2s ease;
+}
+
+#root > div:not(.resume-page) > .hero-recent li > a:hover {
+    color: var(--brand);
+    transform: translateX(3px);
+}
+
+/* 标题太长就省略，日期永远留在右边，不跟着换行。
+   flex + min-width: 0 是必须的：只写 overflow: hidden 时，
+   窄屏下文字仍可能撑破容器，把日期顶到屏幕外面去。 */
+#root > div:not(.resume-page) > .hero-recent .hero-recent-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 15px;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+#root > div:not(.resume-page) > .hero-recent .hero-recent-date {
+    flex: none;
+
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    opacity: 0.5;
+}
+
+/* 骨架：跟真实三行等高，加载完替换时不会跳。
+   label 是第 1 个 span，三条 bar 依次是第 2/3/4 个。 */
+#root > div:not(.resume-page) > .hero-recent.is-loading > .hero-recent-bar {
+    display: block;
+    height: 12px;
+    margin: 11px 0;
+    border-radius: 3px;
+    background: var(--border);
+    opacity: 0.55;
+}
+
+#root > div:not(.resume-page) > .hero-recent.is-loading > .hero-recent-bar:nth-of-type(2) {
+    width: 76%;
+}
+
+#root > div:not(.resume-page) > .hero-recent.is-loading > .hero-recent-bar:nth-of-type(3) {
+    width: 88%;
+}
+
+#root > div:not(.resume-page) > .hero-recent.is-loading > .hero-recent-bar:nth-of-type(4) {
+    width: 68%;
+}
+
+.home-ask {
+    width: 100%;
+    max-width: 640px;
+    margin-top: 8px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card-bg);
+    text-align: left;
+}
+
+.home-ask-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.home-ask-heading h3 { margin: 0; font-size: .95rem; color: var(--text-h); }
+.home-ask-heading a { font-size: .8rem; color: var(--brand-strong); white-space: nowrap; }
+.home-ask > p { margin: 3px 0 10px; font-size: .8rem; color: var(--text); }
+
+.home-ask ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.home-ask li a {
+    display: block;
+    padding: 6px 10px;
+    border-radius: 5px;
+    background: var(--brand-weak);
+    color: var(--brand-strong);
+    font-size: .8rem;
+    text-decoration: none;
+}
+
+.home-ask li a:hover { text-decoration: underline; }
+
+/* ==========================================================================
+   小屏
+   ========================================================================== */
 
 @media (max-width: 768px) {
     #root > div:not(.resume-page) {
@@ -37,5 +329,55 @@
     #root > div:not(.resume-page) > h2 {
         font-size: 30px;
         letter-spacing: -0.02em;
+    }
+
+    /* 名句在小屏也别缩到正文大小，保持可读 */
+    #root > div:not(.resume-page) > .hero-intro > p {
+        font-size: 20px;
+        line-height: 1.85;
+        letter-spacing: 0.02em;
+    }
+
+    #root > div:not(.resume-page) > .hero-stats {
+        gap: 8px;
+        letter-spacing: 0.08em;
+    }
+
+    #root > div:not(.resume-page) > .hero-recent {
+        margin-top: 14px;
+        padding-top: 16px;
+    }
+
+    #root > div:not(.resume-page) > .hero-recent .hero-recent-title {
+        font-size: 13.5px;
+    }
+}
+
+/* ==========================================================================
+   减少动态效果
+   ========================================================================== */
+
+/* 系统开了「减少动态效果」：悬浮位移和呼吸灯全部停掉，只保留静态排版。
+   标题避让在 JS 里已经直接跳过，这里再加一道 CSS 保险，防止残留位移。 */
+@media (prefers-reduced-motion: reduce) {
+    #root > div:not(.resume-page) > h2 > span {
+        transform: none !important;
+        transition: none;
+    }
+
+    #root > div:not(.resume-page) > .hero-intro > p > span {
+        transition: none;
+    }
+
+    #root > div:not(.resume-page) > .hero-intro > p > span:hover {
+        translate: 0 0;
+    }
+
+    #root > div:not(.resume-page) > .hero-stats > .hero-live > .hero-live-dot {
+        animation: none;
+    }
+
+    #root > div:not(.resume-page) > .hero-recent li > a:hover {
+        transform: none;
     }
 }

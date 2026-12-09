@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Service · CatAndFishFramework</title>
+<link rel="stylesheet" href="detail.css">
+</head>
+<body>
+<main>
+  <header>
+    <a href="../framework-layers-preview.html#architecture">← 返回框架结构图</a>
+    <h1>Service</h1>
+    <p>业务规则和初始化逻辑放在哪里？</p>
+  </header>
+  <article class="topic">
+    <section>
+      <h2>相关类型与职责</h2>
+      <p>IService 定义服务类别。BaseService 提供框架引用、OnInit()、OnDispose() 与订阅清理。</p>
+    </section>
+    <section>
+      <h2>怎么用</h2>
+      <p>把余额判断和扣款放进服务，让不同调用方复用规则。</p>
+      <pre><code>public sealed class WalletService : BaseService
+{
+    [Inject] private PlayerInventory _inventory;
+
+    public bool TrySpend(int amount)
+    {
+        if (amount &lt;= 0 || _inventory.Gold.Value &lt; amount)
+            return false;
+
+        // 规则通过后再更新 Model。
+        _inventory.Gold.Value -= amount;
+        return true;
+    }
+}</code></pre>
+    </section>
+    <section>
+      <h2>调用链</h2>
+      <figure class="diagram">
+        <figcaption>一次扣款经过哪些对象</figcaption>
+        <ol class="diagram-flow">
+          <li><strong>界面或其他服务</strong><span>发起扣款</span></li>
+          <li><strong>WalletService</strong><span>检查金额和余额</span></li>
+          <li><strong>PlayerInventory</strong><span>通过校验才更新金币</span></li>
+        </ol>
+      </figure>
+      <ol class="call-chain">
+        <li>Builder 创建 WalletService 后，通过 <a href="core-injection.html">[Inject]</a> 注入 PlayerInventory。</li>
+        <li>Architecture 初始化该服务，BaseService 将初始化交给 OnInit()。</li>
+        <li>运行时调用公开的业务 API。架构销毁时，BaseService 先执行 OnDispose()，再清理订阅。</li>
+      </ol>
+    </section>
+    <section>
+      <h2>使用边界</h2>
+      <p>创建实例时依赖还未注入。需要读依赖的准备工作放在 OnInit()。</p>
+    </section>
+    <section>
+      <h2>相关条目</h2>
+      <ul>
+        <li><a href="core-model.html">Model</a></li>
+        <li><a href="presentation-input.html">表现层调用服务</a></li>
+      </ul>
+    </section>
+  </article>
+</main>
+</body>
+</html>

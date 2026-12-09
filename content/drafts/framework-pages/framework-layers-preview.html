@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CatAndFishFramework · 框架分层</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --page: #0c1521;
+    --panel: #142333;
+    --ink: #f0f5fc;
+    --muted: #a8b9ca;
+    --line: #34485b;
+    --unity: #7de3cb;
+    --architecture: #b7b0ff;
+    font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+    color: var(--ink);
+    background: var(--page);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; }
+  main { width: min(100% - 40px, 1200px); margin: 0 auto; padding: clamp(34px, 8vh, 86px) 0 48px; }
+  header { margin-bottom: clamp(26px, 5vw, 48px); }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: clamp(1.85rem, 6vw, 4.1rem); letter-spacing: -.055em; overflow-wrap: anywhere; line-height: 1; }
+  header p { margin-top: 17px; color: var(--muted); line-height: 1.6; }
+  .guide-link { display: inline-block; margin-top: 12px; color: var(--unity); text-underline-offset: 4px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, h2:focus-visible { outline: 2px solid var(--unity); outline-offset: 5px; }
+
+  h2, h3 { margin: 0; font-size: inherit; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+  #diagram {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(112px, 13vw, 158px) minmax(0, 1.65fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "unity startup architecture" "presentation interaction architecture";
+    row-gap: 14px;
+    align-items: start;
+  }
+  .group { --accent: var(--architecture); container-type: inline-size; border: 1px solid var(--line); border-radius: 14px; border-left: 4px solid var(--accent); background: var(--panel); }
+  .unity { grid-area: unity; --accent: var(--unity); }
+  .startup-link { grid-area: startup; }
+  .architecture {
+    grid-area: architecture;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+  }
+  .architecture > h2:has(> .layer[aria-expanded="false"]) { margin-block: auto; }
+  .presentation { grid-area: presentation; --accent: var(--unity); }
+  .directions { grid-area: interaction; }
+  .directions .feedback { color: #f4bb90; }
+  .presentation .flow { gap: 8px; }
+  .layer, .node {
+    display: flex; width: 100%; gap: 14px; align-items: center; justify-content: space-between;
+    text-align: left; border: 0; border-radius: 10px; background: transparent;
+    transition: background-color .2s ease;
+  }
+  .layer:hover, .node:hover { background: #1b3044; }
+  .layer { padding: clamp(18px, 3vw, 29px); }
+  .layer strong { color: var(--accent); display: block; font-size: clamp(1.45rem, 4vw, 2.1rem); letter-spacing: -.025em; }
+  .layer small, .node small { display: block; color: var(--muted); margin-top: 5px; line-height: 1.55; font-size: .87rem; }
+  .toggle { flex: 0 0 auto; display: grid; place-items: center; width: 29px; height: 29px; border: 1px solid var(--line); border-radius: 6px; color: var(--accent); font-size: 1.1rem; }
+  .toggle::before { content: '+'; }
+  [aria-expanded="true"] .toggle::before { content: '−'; }
+  .reveal { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .34s cubic-bezier(.2,.75,.2,1), visibility .34s; }
+  .reveal[data-open="true"] { grid-template-rows: 1fr; visibility: visible; }
+  .reveal > div { min-height: 0; overflow: hidden; }
+  .contents { margin: 0 clamp(14px, 3vw, 29px) 23px; padding: 18px 0 4px; border-top: 1px solid var(--line); }
+  .flow { display: grid; justify-items: center; }
+  .flow > .item { width: min(100%, 390px); }
+  .item { min-width: 0; border: 1px solid var(--line); border-radius: 9px; background: var(--page); }
+  .node { padding: 12px; color: inherit; text-decoration: none; }
+  .node:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .node-arrow { color: var(--accent); flex: 0 0 auto; }
+  .node strong { overflow-wrap: anywhere; }
+  .hub { border-color: var(--accent); }
+  .hub .node strong { color: var(--accent); }
+  .stem { display: grid; justify-items: center; color: var(--accent, var(--unity)); }
+  .wire { width: 1px; min-height: 13px; background: currentColor; }
+  .stem span { color: var(--muted); font-size: .78rem; text-align: center; padding: 3px 4px; }
+  .stem i { display: block; width: 8px; height: 8px; border: solid currentColor; border-width: 0 1px 1px 0; transform: translateY(-5px) rotate(45deg); }
+  @media (min-width: 761px) {
+    .layer-link { position: relative; height: 42px; align-content: start; padding-top: 1px; }
+    .startup-link { height: 84px; padding-top: 18px; }
+    .directions { padding-top: 7px; }
+    .layer-link .wire:first-child { display: none; }
+    .layer-link .wire { position: absolute; top: 26px; inset-inline: 7px; width: auto; min-height: 1px; }
+    .layer-link i { position: absolute; top: 26px; right: 8px; transform: translateY(-50%) rotate(-45deg); }
+    .startup-link .wire, .startup-link i { top: 50%; }
+    .feedback i { right: auto; left: 8px; transform: translateY(-50%) rotate(135deg); }
+  }
+  @media (max-width: 760px) {
+    #diagram {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto;
+      grid-template-areas: "unity" "startup" "architecture" "interaction" "presentation";
+      row-gap: 0;
+    }
+    .directions { display: flex; justify-content: center; gap: 14px; }
+    .directions .stem { flex: 0 1 190px; }
+    .directions .command i { grid-row: 1; transform: translateY(4px) rotate(225deg); }
+  }
+  .junction { width: 1px; height: 14px; background: var(--accent); }
+  .branches { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; position: relative; }
+  .branches::before { content: ''; position: absolute; top: 0; left: calc(100% / 6 - 4px); right: calc(100% / 6 - 4px); height: 1px; background: var(--accent); }
+  .branch { min-width: 0; }
+
+  .side { margin: 16px auto 0; max-width: 390px; }
+  @container (max-width: 480px) {
+    .junction { display: none; }
+    .branches { grid-template-columns: 1fr; gap: 8px; padding: 10px 0 0 56px; }
+    .branches::before { left: 12px; right: auto; top: 0; bottom: 0; width: 1px; height: auto; }
+    .branch { position: relative; }
+    .branch > .stem:first-child { position: absolute; top: 11px; left: -44px; width: 44px; }
+    .branch > .stem:first-child .wire { display: none; }
+    .branch > .stem:first-child span { padding: 0 3px; }
+    .branch > .stem:first-child i { justify-self: stretch; height: 1px; width: auto; margin: 3px 4px 0 0; background: currentColor; border: 0; transform: none; }
+    .branch > .stem:first-child i::after { content: ''; display: block; margin-left: auto; width: 6px; height: 6px; border: solid currentColor; border-width: 1px 1px 0 0; transform: translateY(-3px) rotate(45deg); }
+  }
+  @media (max-width: 560px) {
+    main { width: calc(100% - 24px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0s !important; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>CatAndFishFramework</h1>
+    <p>展开任一层，沿箭头查看各部分的关系。</p>
+    <a class="guide-link" href="framework-modules-preview.html">查看功能模块 →</a>
+  </header>
+  <div id="diagram"></div>
+</main>
+<script>
+  const layers = {
+    unity: {
+      title: 'Unity 启动与配置',
+      subtitle: '场景启动 · Inspector 配置 · 日志接入',
+      children: [
+        { title: '场景启动', summary: 'ArchitectureBootstrap' },
+        { title: '架构配置', summary: 'ArchitectureConfig' },
+        { title: '日志接入', summary: 'UnityLogOutput' },
+      ],
+    },
+    architecture: {
+      title: 'Architecture 层',
+      subtitle: '数据与服务 · 事件与状态 · 装配与生命周期',
+      children: [
+        { title: 'Model', summary: '保存共享状态' },
+        { title: 'Service', summary: '执行规则和功能' },
+        { title: '事件', summary: '发布、订阅和取消订阅' },
+        { title: '响应式状态', summary: '订阅值与集合变化' },
+        { title: '装配与生命周期', summary: '验证、创建、注入和初始化' },
+      ],
+    },
+  }
+
+
+  const architecture = {
+    title: 'Architecture',
+    summary: '框架类 · 运行时入口',
+  }
+
+  const presentation = {
+    title: 'Unity 表现层',
+    subtitle: '接收玩家操作 · 显示游戏状态',
+  }
+
+  const modules = {
+    title: '引入功能模块',
+    summary: '选择需要的服务和数据',
+  }
+
+
+  function element(tag, className, text) {
+    const node = document.createElement(tag)
+    if (className) node.className = className
+    if (text) node.textContent = text
+    return node
+  }
+
+  function expandable(heading, title, summary, buttonClass, content, id) {
+    const label = element('span')
+    label.append(element('strong', '', title), element('small', '', summary))
+    const icon = element('span', 'toggle')
+    icon.setAttribute('aria-hidden', 'true')
+    const button = element('button', buttonClass)
+    button.type = 'button'
+    button.setAttribute('aria-expanded', 'false')
+    button.setAttribute('aria-controls', id)
+    button.append(label, icon)
+    const header = element(heading)
+    header.append(button)
+
+    const panel = element('div', 'reveal')
+    panel.id = id
+    panel.inert = true
+    const clip = element('div')
+    clip.append(content)
+    panel.append(clip)
+    button.addEventListener('click', () => {
+      const open = button.getAttribute('aria-expanded') === 'false'
+      button.setAttribute('aria-expanded', String(open))
+      panel.dataset.open = String(open)
+      panel.inert = !open
+    })
+    return [header, panel]
+  }
+
+  function item(data, id, className = '') {
+    const box = element('div', 'item ' + className)
+    const heading = element('h3')
+    const link = element('a', 'node')
+    link.href = 'details/' + id + '.html'
+    const label = element('span')
+    label.append(element('strong', '', data.title), element('small', '', data.summary))
+    const arrow = element('span', 'node-arrow', '→')
+    arrow.setAttribute('aria-hidden', 'true')
+    link.append(label, arrow)
+    heading.append(link)
+    box.append(heading)
+    return box
+  }
+
+  function arrow(label, className = 'stem') {
+    const connector = element('div', className)
+    const tip = element('i')
+    tip.setAttribute('aria-hidden', 'true')
+    connector.append(element('div', 'wire'), element('span', '', label), element('div', 'wire'), tip)
+    return connector
+  }
+
+  function unityDiagram() {
+    const [startup, config, log] = layers.unity.children
+    const content = element('div', 'contents')
+    const flow = element('div', 'flow')
+    flow.append(item(startup, 'unity-startup'), arrow('读取'), item(config, 'unity-config'))
+    const side = element('div', 'side')
+    side.append(item(log, 'unity-log'))
+    content.append(flow, side)
+    return content
+  }
+
+  function architectureDiagram() {
+    const [model, service, events, binding, composition] = layers.architecture.children
+    const content = element('div', 'contents flow')
+    content.append(item(modules, 'core-modules'), arrow('登记 Service 与 Model'),
+      item(composition, 'core-composition'), arrow('创建并注册实例'),
+      item({ title: '[Inject] 依赖注入', summary: '按成员类型取得依赖并赋值' }, 'core-injection'),
+      arrow('注入后初始化'),
+      item(architecture, 'core-architecture', 'hub'), element('div', 'junction'))
+
+    const branches = element('div', 'branches')
+    const children = [['管理', model, 'core-model'], ['管理', service, 'core-service'], ['分发', events, 'core-events']]
+    children.forEach(([relation, node, id]) => {
+      const branch = element('div', 'branch')
+      branch.append(arrow(relation), item(node, id))
+      if (node === model) branch.append(arrow('可借此通知状态变化'), item(binding, 'core-binding'))
+      branches.append(branch)
+    })
+    content.append(branches)
+    return content
+  }
+
+  function presentationDiagram() {
+    const content = element('div', 'contents flow')
+    content.append(
+      item({
+        title: '操作 → Service',
+        summary: '把玩家操作交给游戏规则处理',
+      }, 'presentation-input'),
+      item({
+        title: '状态变化 → 界面',
+        summary: '订阅数据变化或框架事件',
+      }, 'presentation-output'),
+    )
+    return content
+  }
+
+  function layer(id, data, content, className = '') {
+    const section = element('section', 'group ' + className)
+    section.id = id
+    section.append(...expandable('h2', data.title, data.subtitle, 'layer', content, id + '-contents'))
+    return section
+  }
+
+  const directions = element('div', 'directions')
+  directions.append(
+    arrow('玩家操作调用服务', 'stem layer-link command'),
+    arrow('状态变化或事件通知', 'stem layer-link feedback'),
+  )
+
+  document.querySelector('#diagram').append(
+    layer('unity', layers.unity, unityDiagram(), 'unity'),
+    arrow('通过配置启动框架', 'stem layer-link startup-link'),
+    layer('architecture', layers.architecture, architectureDiagram(), 'architecture'),
+    directions,
+    layer('presentation', presentation, presentationDiagram(), 'presentation'),
+  )
+
+  const selectedLayer = ['unity', 'architecture', 'presentation'].find(id => location.hash === '#' + id)
+  if (selectedLayer) {
+    document.querySelector('#' + selectedLayer + ' .layer').click()
+  }
+</script>
+</body>
+</html>

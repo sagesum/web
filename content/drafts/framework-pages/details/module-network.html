@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>网络模块 · CatAndFishFramework</title>
+<link rel="stylesheet" href="detail.css">
+<style>
+  main { width: min(100% - 36px, 1250px); }
+  .network-layout { display: grid; grid-template-columns: 215px minmax(0, 1fr); gap: 24px; align-items: start; }
+  .network-nav { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #142333; }
+  .network-progress-label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: .88rem; }
+  .network-progress-label output { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .network-progress progress { display: block; width: 100%; height: 6px; margin: 8px 0 12px; accent-color: var(--accent); }
+  .network-nav-group + .network-nav-group { margin-top: 10px; }
+  .network-nav-group strong { display: block; margin: 0 0 3px 9px; color: var(--muted); font-size: .78rem; }
+  .network-nav-group a { display: block; padding: 5px 9px; border-inline-start: 2px solid transparent; border-radius: 4px; color: inherit; font-size: .875rem; line-height: 1.4; text-decoration: none; }
+  .network-nav-group a:hover { background: #1d3245; }
+  .network-nav-group a[aria-current="location"] { border-inline-start-color: var(--accent); background: #1d3245; color: var(--accent); font-weight: 600; }
+  .network-guide { display: grid; min-width: 0; gap: 14px; }
+  .network-guide > section { min-width: 0; padding: clamp(15px, 3vw, 30px); border: 1px solid var(--line); border-radius: 12px; background: #142333; scroll-margin-top: 16px; }
+  @media (max-width: 850px) {
+    .network-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .network-nav { z-index: 1; top: 0; max-height: none; padding: 9px 12px; }
+    #chapter-menu { display: flex; gap: 4px; overflow-x: auto; padding: 4px 4px 5px; }
+    .network-nav-group { display: flex; flex-shrink: 0; gap: 4px; }
+    .network-nav-group + .network-nav-group { margin-top: 0; }
+    .network-nav-group strong { display: none; }
+    .network-nav-group a { white-space: nowrap; }
+    .network-guide > section, .network-guide [id] { scroll-margin-top: 96px; }
+  }
+  .network-guide h2 { font-size: clamp(1.2rem, 3vw, 1.65rem); }
+  .network-guide p + p { margin-top: 9px; }
+  .table { overflow: auto; margin: 12px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; line-height: 1.65; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { color: var(--accent); }
+  td { color: var(--muted); overflow-wrap: anywhere; }
+  td:first-child { min-width: 88px; }
+  td code, p code, li code { color: #d9edea; overflow-wrap: anywhere; }
+  .listing { margin: 14px 0; }
+  figcaption { margin-bottom: 6px; color: var(--accent); }
+  .network-notes { margin: 14px 0; padding: 8px 12px; border-left: 2px solid var(--line); }
+  .network-notes-title { margin: 0 0 6px; color: var(--accent); font-size: .98rem; }
+  .network-notes p { margin-top: 8px; }
+  .network-notes ol { line-height: 1.7; padding-left: 1.3em; margin-bottom: 3px; }
+  .network-intro { max-width: 68ch; color: var(--muted); }
+  #search-ui input { width: min(100%, 420px); display: block; margin: 6px 0; padding: 10px 12px; font: inherit; color: inherit; background: #0c1521; border: 1px solid var(--line); border-radius: 5px; }
+  input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a href="../framework-modules-preview.html#network">← 返回功能模块</a>
+    <h1>网络模块</h1>
+    <p class="network-intro">网络模块负责 CatAndFishFramework 的多人联机。它管理房间和玩家连接，让游戏代码可以向另一端发送操作、接收结果，也可以让多个玩家看到同一份游戏状态。</p>
+  </header>
+  <div class="network-layout">
+    <nav class="network-nav" aria-label="网络模块章节">
+      <div class="network-progress" hidden>
+        <div class="network-progress-label">
+          <strong>阅读进度</strong>
+          <output id="chapter-progress-text"></output>
+        </div>
+        <progress id="chapter-progress-bar" max="100" value="0" aria-label="页面阅读进度"></progress>
+      </div>
+      <div id="chapter-menu">
+        <div class="network-nav-group"><strong>开始使用</strong><a href="#overview">获取服务</a><a href="#service-api">公开 API</a></div>
+        <div class="network-nav-group"><strong>服务用法</strong><a href="#rooms">创建房间、加入与重连</a><a href="#transport">传输方式</a><a href="#messages">发送与接收消息</a><a href="#objects">网络对象</a><a href="#frames">帧同步</a><a href="#diagnostics">延迟与诊断</a></div>
+        <div class="network-nav-group"><strong>网络特性</strong><a href="#receive-attributes">接收特性</a><a href="#rpc">发送特性</a><a href="#state">网络 Model 与字段同步</a></div>
+        <div class="network-nav-group"><strong>查阅</strong><a href="#reference">API 与特性索引</a></div>
+      </div>
+    </nav>
+  <div class="network-guide">
+    <section id="overview" aria-labelledby="overview-title">
+      <h2 id="overview-title">创建和获取网络服务</h2>
+      <p><code>NetworkService</code> 是游戏代码使用网络模块的入口。使用框架装配时，每个游戏进程各注册、获取自己的服务。拿到服务后，可以创建房间、加入房间或收发消息，也可以读取房间状态。</p>
+      <h3>由场景启动器装配</h3>
+      <p>在 <code>ArchitectureBootstrap</code> 使用的 <code>ArchitectureConfig</code> 中加入 <code>NetworkService</code>。等架构启动后，游戏脚本通过当前架构获取服务。</p>
+      <figure class="listing"><figcaption>从已启动的架构获取</figcaption><pre><code>using CatAndFish.Core;
+using CatAndFish.Network;
+
+var network = Architecture.Instance.GetService&lt;NetworkService&gt;();</code></pre></figure>
+      <h3>用 C# 装配或单独使用</h3>
+      <p>如果项目用 C# 装配架构，就把服务加入项目已有的清单。下面是一个最小清单。</p>
+      <figure class="listing"><figcaption>注册服务并获取实例</figcaption><pre><code>var manifest = new ArchitectureManifest()
+    .AddService&lt;NetworkService&gt;();
+manifest.Validate();
+var architecture = ArchitectureBuilder.Build(manifest);
+var network = architecture.GetService&lt;NetworkService&gt;();</code></pre></figure>
+      <p>也可以在 Unity 主线程上直接用 <code>new NetworkService()</code> 创建。此时由创建者保留引用，使用完调用 <code>Dispose()</code>。下文统一用 <code>network</code> 指当前进程拿到的服务。</p>
+    </section>
+
+    <section id="service-api" aria-labelledby="service-api-title">
+      <h2 id="service-api-title">NetworkService 的公开 API</h2>
+      <p>第一次使用先看创建房间、加入和成员状态，再看消息怎么收发。对象、帧同步和 Model 有各自的入口，用到时可以跳到对应章节。这里的属性用于读取或配置状态，事件用于接收变化通知，方法用于执行操作。</p>
+      <div class="table"><table>
+        <thead><tr><th scope="col">方法、属性或事件</th><th scope="col">什么时候用</th><th scope="col">详解</th></tr></thead>
+        <tbody>
+          <tr><td><code>StartHost</code> / <code>HostSteam</code></td><td>启动房间并监听连接。选用的重载决定是 TCP、Steam 还是当前配置的传输。</td><td><a href="#rooms">连接和房间</a></td></tr>
+          <tr><td><code>StartServer</code></td><td>启动独立服务器，房间席位全部留给远端玩家。</td><td><a href="#dedicated-server">独立服务器</a></td></tr>
+          <tr><td><code>JoinAsync</code> / <code>JoinSteamAsync</code></td><td>连接房间并等待准入和初始状态同步完成。</td><td><a href="#rooms">连接和房间</a></td></tr>
+          <tr><td><code>Leave</code></td><td>客户端主动离房，或由 Host 关闭房间。</td><td><a href="#rooms">连接和房间</a></td></tr>
+          <tr><td><code>Dispose</code></td><td>关闭房间并释放服务所持有的网络资源和回调。</td><td><a href="#rooms">连接和房间</a></td></tr>
+          <tr><td><code>ProtocolVersion</code></td><td>创建或加入房间前配置的业务协议版本，两端需要一致。</td><td><a href="#rooms">连接和房间</a></td></tr>
+          <tr><td><code>Role</code></td><td>当前处于离线、正在加入、Host、独立服务器或远端客户端中的哪一种状态。</td><td><a href="#rooms">连接和房间</a></td></tr>
+          <tr><td><code>IsServer</code> / <code>IsClient</code></td><td>分别判断本端是否运行服务端逻辑、是否以玩家身份加入。Host 两项均为真。</td><td><a href="#rooms">连接和房间</a></td></tr>
+          <tr><td><code>NetworkMemberId</code> / <code>HostMemberId</code></td><td>本端的成员 ID，以及 Host 固定使用的成员 ID（1）。</td><td><a href="#rooms">连接和房间</a></td></tr>
+          <tr><td><code>RoomServerId</code></td><td>读取当前房间的服务端编号。独立服务器为 0，Host 为 1。</td><td><a href="#messages">消息和结果</a></td></tr>
+          <tr><td><code>Members</code></td><td>当前成员 ID 列表。</td><td><a href="#rooms">连接和房间</a></td></tr>
+          <tr><td><code>RoomChanged</code></td><td>房间状态变化时通知界面重新读取角色和成员列表。</td><td><a href="#rooms">连接和房间</a></td></tr>
+          <tr><td><code>ClientJoined</code> / <code>ClientLeft</code> / <code>ClientReconnected</code></td><td>通知 Host 一位远端成员首次加入、离线或恢复连接。</td><td><a href="#rooms">连接和房间</a></td></tr>
+          <tr><td><code>Disconnected</code></td><td>通知客户端连接已断开，并给出断开原因。</td><td><a href="#rooms">连接和房间</a></td></tr>
+          <tr><td><code>GetOfflineMembers</code> / <code>ReleaseSeat</code> / <code>KickAsync</code></td><td>Host 查询离线席位、释放指定离线席位，或移出一位在线成员。</td><td><a href="#rooms">连接和房间</a></td></tr>
+          <tr><td><code>AutoReconnectEnabled</code> / <code>IsAutoReconnecting</code> / <code>CanReconnect</code></td><td>配置自动重连、读取重连是否进行中，以及手动重连目前是否可用。</td><td><a href="#rooms">连接和房间</a></td></tr>
+          <tr><td><code>ReconnectAsync</code> / <code>CancelReconnect</code></td><td>手动尝试恢复原席位，或停止正在进行的自动重试。</td><td><a href="#rooms">连接和房间</a></td></tr>
+          <tr><td><code>RetainOfflinePlayers</code> / <code>ReconnectTicketDirectory</code></td><td>控制 Host 是否长期保留离线席位，以及客户端是否把重连凭证保存到指定目录。</td><td><a href="#rooms">连接和房间</a></td></tr>
+          <tr><td><code>SelectedTransport</code> / <code>ActiveTransport</code></td><td>选择通用的创建和加入入口使用的传输，或读取当前房间实际使用的传输。</td><td><a href="#transport">传输</a></td></tr>
+          <tr><td><code>RegisterHandler&lt;T&gt;</code> / <code>UnregisterHandler&lt;T&gt;</code></td><td>登记或移除指定消息类型的接收方法。</td><td><a href="#messages">消息和结果</a></td></tr>
+          <tr><td><code>RegisterMessage&lt;T&gt;</code></td><td>为消息类型显式指定编号，需在两端使用相同的编号。</td><td><a href="#messages">消息和结果</a></td></tr>
+          <tr><td><code>SendToServerAsync&lt;T&gt;</code></td><td>客户端发送消息给 Host，任务在发送完成时结束。</td><td><a href="#messages">消息和结果</a></td></tr>
+          <tr><td><code>SendToServerAsync&lt;TMessage, TReply&gt;</code></td><td>客户端发送消息，并等待 Host 返回指定类型的业务结果。</td><td><a href="#requests">等待结果</a></td></tr>
+          <tr><td><code>SendToAsync&lt;T&gt;</code> / <code>BroadcastAsync&lt;T&gt;</code></td><td>Host 把消息发给指定客户端，或发给所有已同步的远端客户端。</td><td><a href="#messages">消息和结果</a></td></tr>
+          <tr><td><code>RegisterNetworkMethods</code> / <code>UnregisterNetworkMethods</code></td><td>批量登记或移除某个实例上带网络特性的方法。</td><td><a href="#receive-attributes">接收特性</a></td></tr>
+          <tr><td><code>SpawnNetworkObject</code> / <code>UpdateNetworkObject</code> / <code>DespawnNetworkObject</code></td><td>Host 创建、更新或移除指定网络对象。</td><td><a href="#objects">网络对象</a></td></tr>
+          <tr><td><code>TryGetNetworkObject</code> / <code>GetNetworkObjects</code></td><td>查询单个对象的网络状态，或获取本端当前持有的对象列表。</td><td><a href="#objects">网络对象</a></td></tr>
+          <tr><td><code>NetworkObjectsChanged</code></td><td>对象状态发生增删改时通知本端，例如让显示层更新场景实例。</td><td><a href="#objects">网络对象</a></td></tr>
+          <tr><td><code>NetworkObjectSyncInterval</code></td><td>设定 Host 批量发送对象姿态的间隔。零表示立即发送。</td><td><a href="#objects">网络对象</a></td></tr>
+          <tr><td><code>BindFrameSync</code></td><td>把游戏的快照保存、恢复、模拟和可选校验接给框架。</td><td><a href="#frames">帧同步</a></td></tr>
+          <tr><td><code>StartFrameSync</code> / <code>AdvanceFrame</code> / <code>StopFrameSync</code></td><td>Host 开始一轮模拟、推进一个逻辑步，或结束本轮模拟。</td><td><a href="#frames">帧同步</a></td></tr>
+          <tr><td><code>SubmitFrameInput&lt;T&gt;</code> / <code>CanSubmitFrameInput</code></td><td>提交未来逻辑步的输入，或查询本端是否可以提交。</td><td><a href="#frames">帧同步</a></td></tr>
+          <tr><td><code>IsFrameSyncRunning</code> / <code>FrameTick</code> / <code>MaxFrameInputLead</code></td><td>读取模拟是否运行、当前逻辑步和输入最多能提前多少步。</td><td><a href="#frames">帧同步</a></td></tr>
+          <tr><td><code>FrameSyncMismatch</code></td><td>启用了校验时，报告确认帧的校验结果不一致。</td><td><a href="#frames">帧同步</a></td></tr>
+          <tr><td><code>TryGetRoundTripTime</code> / <code>TryGetSendQueueStats</code></td><td>查询本端与指定成员之间的往返延迟和待发队列。</td><td><a href="#diagnostics">网络诊断</a></td></tr>
+          <tr><td><code>MessageTraced</code></td><td>观察网络消息的收发记录。</td><td><a href="#diagnostics">网络诊断</a></td></tr>
+          <tr><td><code>BindRoomState</code> / <code>BindPlayerModel&lt;T&gt;</code></td><td>提供共享 Model 实例，或为按成员保存的 Model 提供本地实例。</td><td><a href="#state">Model 绑定与查询</a></td></tr>
+          <tr><td><code>GetModel&lt;T&gt;</code> / <code>TryGetModel&lt;T&gt;</code></td><td>用成员 ID 查询某个玩家的 Model。</td><td><a href="#state">Model 绑定与查询</a></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="rooms" aria-labelledby="rooms-title">
+      <h2 id="rooms-title">创建房间、加入与重连</h2>
+      <h3 id="dedicated-server">创建房间 · StartServer 或 StartHost</h3>
+      <p>服务端负责接纳玩家、处理操作和同步状态。创建房间时，先决定运行服务端的进程是否也有一名玩家参与游戏。</p>
+      <ul>
+        <li><code>StartServer()</code> 启动独立服务器，所有玩家通过各自的客户端加入。服务端的 <code>NetworkMemberId</code> 为 <code>0</code>，它不占玩家席位。</li>
+        <li><code>StartHost()</code> 在玩家的游戏进程里启动服务端，同时将这名玩家加入房间。本地玩家的成员 ID 是 <code>HostMemberId</code>（<code>1</code>）。</li>
+      </ul>
+      <div class="table"><table>
+        <thead><tr><th scope="col">创建方式</th><th scope="col">Role</th><th scope="col">IsServer</th><th scope="col">IsClient</th><th scope="col">本端占玩家席位</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>StartServer()</code></th><td><code>Server</code></td><td><code>true</code></td><td><code>false</code></td><td>不占</td></tr>
+          <tr><th scope="row"><code>StartHost()</code></th><td><code>Host</code></td><td><code>true</code></td><td><code>true</code></td><td>占 1 个</td></tr>
+        </tbody>
+      </table></div>
+      <p>房间管理逻辑可以用 <code>IsServer</code> 判断本端是否负责处理，两种创建方式都满足这个条件。</p>
+
+      <h4 id="protocol-version">联机版本校验</h4>
+      <p><code>ProtocolVersion</code> 是项目设置的联机协议版本，默认为 <code>1</code>。服务端在创建房间前设置，客户端在调用 <code>JoinAsync()</code> 前设置。连接建立后，框架先比较两端的版本号，版本一致才继续检查加入条件和房间口令。</p>
+      <p>例如，项目改了消息字段，两端已经无法用同一套规则收发，就可以把新构建的协议版本改为 <code>2</code>。版本仍为 <code>1</code> 的客户端会在入房前收到版本不兼容的错误。</p>
+
+      <h4>创建时设置人数和加入条件</h4>
+      <p>两个创建入口都接受 <code>RoomSettings</code>。<code>maxPlayers: 4</code> 表示房间共 4 个席位。独立服务器可以接纳 4 位远端玩家，Host 已占一个席位，可以再接纳 3 位。保留中的离线席位也计入上限。</p>
+      <p><code>canJoin</code> 是服务端检查首次加入申请的函数。下面示例要求客户端出示约定好的房间口令。公开房间可以省略这个检查。服务端如果希望玩家断线后一直保留席位，也可以在创建前设置 <code>RetainOfflinePlayers = true</code>。</p>
+      <figure class="listing"><figcaption>设置房间规则并选择一种创建方式</figcaption><pre><code>using System.Net;
+using CatAndFish.Network;
+
+network.ProtocolVersion = 1; // 两端使用同一个业务协议版本。
+var settings = new RoomSettings(
+    maxPlayers: 4,
+    canJoin: CheckRoomPassword // 由游戏提供，比较提交的口令和房间口令。
+);
+
+// 独立服务器进程。Loopback 便于在同一台机器上测试。
+network.StartServer(IPAddress.Loopback, 7777, settings);
+
+// 如果创建房间的人也要参与游戏，改用这一行。
+// network.StartHost(IPAddress.Loopback, 7777, settings);</code></pre></figure>
+
+      <h3>加入房间 · JoinAsync 和 joinData</h3>
+      <p>调用 <code>JoinAsync()</code> 前，客户端的 <code>ProtocolVersion</code> 必须和服务端一致。连接建立后，版本校验通过才会继续加入。客户端应用成员列表和初始游戏状态后，<code>await</code> 才会完成。这时 <code>Role</code> 为 <code>Client</code>，<code>IsClient</code> 为 <code>true</code>，可以用 <code>NetworkMemberId</code> 读取自己的成员 ID，用 <code>Members</code> 查询房间成员。</p>
+      <p><code>joinData</code> 是客户端随<strong>首次加入申请</strong>提交的一段可选字符串。在这个示例里，它就是玩家输入的房间口令。服务端用 <code>canJoin</code> 比较提交的口令和创建房间时设定的口令，两者一致就通过口令检查。</p>
+      <figure class="listing"><figcaption>客户端提交房间口令</figcaption><pre><code>network.ProtocolVersion = 1; // 和服务端创建房间时设置的版本一致。
+await network.JoinAsync(IPAddress.Loopback, 7777, joinData: "demo");
+int myId = network.NetworkMemberId;</code></pre></figure>
+      <p>公开房间可以直接用 <code>JoinAsync(address, port)</code>。跨设备测试时，服务端可监听 <code>IPAddress.Any</code>，客户端填写实际可达的服务器 IP。IP 用来找到服务端。通过准入后，服务端给这条连接分配成员 ID。</p>
+      <figure class="diagram">
+        <figcaption>首次加入房间时交换的信息</figcaption>
+        <div class="diagram-actors" aria-hidden="true"><strong>客户端</strong><strong>服务端</strong></div>
+        <ol class="diagram-sequence">
+          <li class="to"><span class="visually-hidden">客户端 → 服务端 </span><span aria-hidden="true" class="diagram-line"></span><span>建立连接并检查协议版本</span></li>
+          <li class="to"><span class="visually-hidden">客户端 → 服务端 </span><span aria-hidden="true" class="diagram-line"></span><span>提交加入申请，可附带 joinData</span></li>
+          <li class="back"><span class="visually-hidden">服务端 → 客户端 </span><span aria-hidden="true" class="diagram-line"></span><span>通过准入后发放成员 ID，并发送初始状态</span></li>
+        </ol>
+      </figure>
+
+      <p>首次加入成功时，服务端会发放成员 ID，并生成 <strong>32 字节的随机数据</strong>作为重连凭证。客户端会自动保存这两项，掉线时用它们找回原来的席位。</p>
+      <p>玩家加入房间后，两端约每 3 秒发一次心跳。任一端如果约 12 秒没收到对方的任何数据，就会判定连接超时。</p>
+
+      <h3>断线重连</h3>
+      <p>加入过程中被拒绝、被移出或房间关闭时，从 <code>NetworkJoinException.Reason</code> 读取原因。加入成功后断开时，从客户端的 <code>Disconnected</code> 事件读取原因，界面可以据此提示玩家。</p>
+      <div class="table"><table>
+        <thead><tr><th scope="col">原因</th><th scope="col">含义</th><th scope="col">什么时候会收到</th></tr></thead>
+        <tbody>
+          <tr><td><code>RoomFull</code></td><td>房间已满。</td><td>加入失败时</td></tr>
+          <tr><td><code>Rejected</code></td><td>没通过加入条件，例如口令错误。</td><td>加入失败时</td></tr>
+          <tr><td><code>ConnectionLost</code></td><td>连接丢失，例如切换了 Wi-Fi。</td><td>进房后断开时</td></tr>
+          <tr><td><code>Timeout</code></td><td>一段时间没收到对端数据，连接超时。</td><td>进房后断开时</td></tr>
+          <tr><td><code>Kicked</code></td><td>玩家被服务端移出。</td><td>加入过程中或进房后</td></tr>
+          <tr><td><code>RoomClosed</code></td><td>服务端关闭了房间。</td><td>加入过程中或进房后</td></tr>
+        </tbody>
+      </table></div>
+      <p>如果客户端事先设置了 <code>AutoReconnectEnabled = true</code>，遇到连接丢失或超时时，框架会在约 <strong>30 秒</strong>的窗口内反复尝试连回原来的服务端，成功后就停止。自动重试只用于这两类意外断开。</p>
+      <p>重连时，客户端会提交加入时保存的成员 ID 和重连凭证。普通 TCP 房间在服务端确认断线后，默认也会把玩家席位保留约 <strong>30 秒</strong>。比如玩家 2 带着 80 枚金币掉线，只要在席位还保留时通过验证，他回来仍是玩家 2，客户端会收到服务端当前保存的金币数。</p>
+      <figure class="listing"><figcaption>客户端的「重连」按钮</figcaption><pre><code>// 本地还有重连凭证，且当前可以发起手动重连。
+if (network.CanReconnect)
+    await network.ReconnectAsync();</code></pre></figure>
+      <p><code>CancelReconnect()</code> 可停止自动重试，保留手动重连用的凭证。界面可以用 <code>RoomChanged</code> 更新成员列表和重连按钮。TCP 客户端也可以配置 <code>ReconnectTicketDirectory</code>，重启后加入原地址时尝试恢复席位。</p>
+      <p>离线席位仍计入人数上限。创建房间前设置 <code>RetainOfflinePlayers = true</code>，可以将席位保留到房间关闭，服务端也可以用 <code>ReleaseSeat()</code> 提前释放。Steam 房间会保留绑定了 Steam ID 的离线席位，玩家也可以凭该 Steam ID 找回席位。</p>
+
+    </section>
+
+    <section id="transport" aria-labelledby="transport-title">
+      <h2 id="transport-title">传输方式</h2>
+      <p>传输方式决定客户端用什么地址、怎么连到房主。框架支持 TCP 和 Steam，连接建立后，两种传输使用同一套房间、消息和同步 API。</p>
+      <ul>
+        <li><strong>TCP</strong> 用房主的 IP 地址和端口连接。</li>
+        <li><strong>Steam</strong> 用房主的 Steam ID 和虚拟端口连接。游戏也可以接入 Steam 好友邀请，接受邀请后仍通过框架加入房间。</li>
+        <li><strong>自定义传输</strong> 由项目实现 <code>IRoomTransport</code> 和 <code>IRoomConnection</code>，提供可靠、有序的完整消息收发。两端在创建或加入房间前通过 <code>SelectedTransport</code> 选用它，再用接收 <code>EndPoint</code> 的 <code>StartHost()</code> 和 <code>JoinAsync()</code> 建立连接。</li>
+      </ul>
+    </section>
+
+    <section id="messages" aria-labelledby="messages-title">
+      <h2 id="messages-title">发送与接收网络消息</h2>
+      <p>客户端连进房间后，可以把一次操作发给房主。比如玩家点「准备」，客户端发送 <code>PlayerReady</code>，房主收到后把这名玩家标记为已准备。房主也能反过来发送消息，例如用 <code>MatchStarted</code> 通知客户端开局。</p>
+      <p>客户端调用 <code>SendToServerAsync()</code> 时有两种用法。只发通知，用 <code>SendToServerAsync&lt;T&gt;()</code>，任务在发送完成时结束。界面要等服务端确认结果时，用 <code>SendToServerAsync&lt;TMessage, TReply&gt;()</code>，任务会等到收到指定类型的业务回复。</p>
+      <h3>先让接收端认识消息</h3>
+      <p>两端共用消息类型。哪一端要接收某种消息，就在哪一端用 <code>RegisterHandler&lt;T&gt;()</code> 指定收到以后执行的方法。消息抵达时，框架把发送者编号（<code>senderId</code>）和收到的数据（<code>message</code>）一起交给这个方法。</p>
+      <p><code>senderId</code> 表示这条消息是谁发的。独立服务器发送时用 <code>0</code>，玩家发送时用自己的成员 ID。Host 同时是玩家 <code>1</code>，所以 Host 发给客户端的消息使用 <code>1</code>。</p>
+      <p>例如，第一位玩家加入独立服务器后拿到成员 ID <code>1</code>。他发消息给服务器，服务器收到的 <code>senderId</code> 是 <code>1</code>。服务器回复他，他收到的 <code>senderId</code> 是 <code>0</code>。</p>
+      <figure class="diagram">
+        <figcaption>准备信号和开局信号</figcaption>
+        <div class="diagram-actors" aria-hidden="true"><strong>客户端</strong><strong>房主</strong></div>
+        <ol class="diagram-sequence">
+          <li class="to"><span class="visually-hidden">客户端 → 房主 </span><span aria-hidden="true" class="diagram-line"></span><span>PlayerReady。房主记录发送者已准备。</span></li>
+          <li class="back"><span class="visually-hidden">房主 → 客户端 </span><span aria-hidden="true" class="diagram-line"></span><span>MatchStarted。各客户端进入对局。</span></li>
+        </ol>
+      </figure>
+      <figure class="listing"><figcaption>双方共用的消息类型</figcaption><pre><code>[System.Serializable]
+public sealed class PlayerReady
+{
+    public int Round; // 玩家为哪一局准备
+}
+
+[System.Serializable]
+public sealed class MatchStarted
+{
+    public int Round; // 房主通知大家开始哪一局
+}</code></pre></figure>
+      <figure class="listing"><figcaption>房主端</figcaption><pre><code>// 创建房间前登记。senderId 来自连接，message 是客户端发来的 PlayerReady。
+network.RegisterHandler&lt;PlayerReady&gt;((senderId, message) =&gt;
+{
+    MarkPlayerReady(senderId, message.Round);
+});
+
+// 下面三行放到「开始」按钮的异步回调里。
+int round = 1;
+await network.BroadcastAsync(new MatchStarted { Round = round });
+StartMatch(round); // 房主也在本地开始这一局。</code></pre></figure>
+      <figure class="listing"><figcaption>客户端</figcaption><pre><code>// 加入房间前登记。senderId 是发出开局通知的服务端编号。
+network.RegisterHandler&lt;MatchStarted&gt;((senderId, message) =&gt;
+{
+    UnityEngine.Debug.Log($"服务端 {senderId} 通知开始第 {message.Round} 局");
+    StartMatch(message.Round);
+});
+
+// 这一行放到「准备」按钮的异步回调里。
+await network.SendToServerAsync(new PlayerReady { Round = 1 });</code></pre></figure>
+      <p>例如成员 2 发来 <code>PlayerReady { Round = 1 }</code>，房主的回调就能读到 <code>senderId == 2</code> 和 <code>message.Round == 1</code>。<code>MarkPlayerReady(senderId, round)</code> 和 <code>StartMatch(round)</code> 由游戏实现。<code>BroadcastAsync()</code> 发给所有远端客户端。只想通知一个玩家时，用 <code>SendToAsync(memberId, message)</code>。</p>
+      <p>游戏代码需要解除接收时，调用 <code>UnregisterHandler&lt;T&gt;()</code>。同一消息类型只能有一个接收处理器。需要固定编号或遇到编号碰撞时，可以在两端提前用 <code>RegisterMessage&lt;T&gt;(id)</code> 登记相同的编号，业务编号范围是 2–65534。</p>
+      <div class="table"><table>
+        <thead><tr><th scope="col">要做的事</th><th scope="col">API</th></tr></thead>
+        <tbody>
+          <tr><td>客户端给房主发通知</td><td><code>SendToServerAsync&lt;T&gt;(message)</code></td></tr>
+          <tr><td>房主发给指定成员</td><td><code>SendToAsync&lt;T&gt;(memberId, message)</code></td></tr>
+          <tr><td>房主通知所有已同步的远端成员</td><td><code>BroadcastAsync&lt;T&gt;(message)</code></td></tr>
+        </tbody>
+      </table></div>
+      <div class="network-notes" id="message-flow">
+        <h3 class="network-notes-title">一条准备消息怎样送到房主</h3>
+        <p>回到上面的准备按钮。房主已经用 <code>RegisterHandler&lt;PlayerReady&gt;()</code> 登记了回调。现在成员 2 点「准备」，客户端执行 <code>SendToServerAsync(new PlayerReady { Round = 1 })</code>。</p>
+        <ol>
+          <li><strong>客户端发出准备消息。</strong> 客户端通过 <code>SendToServerAsync()</code> 发出消息。框架把 <code>PlayerReady</code> 的类型编号和 <code>{"Round":1}</code> 一起送给房主。</li>
+          <li><strong>房主收到并还原消息。</strong> 框架用类型编号认出这是 <code>PlayerReady</code>，再从消息内容读出 <code>Round = 1</code>。</li>
+          <li><strong>房主调用先前登记的方法。</strong> 回调拿到连接对应的 <code>senderId = 2</code> 和还原后的消息对象，最后执行 <code>MarkPlayerReady(2, 1)</code>。</li>
+        </ol>
+        <figure class="diagram">
+          <figcaption>准备消息交给连接时的内容</figcaption>
+          <div class="table"><table>
+            <thead><tr><th scope="col">前 2 字节</th><th scope="col">后面的字节</th></tr></thead>
+            <tbody><tr><td><code>PlayerReady</code> 的消息编号</td><td>UTF-8 编码的 JSON <code>{"Round":1}</code></td></tr></tbody>
+          </table></div>
+        </figure>
+        <p><code>IRoomConnection</code> 是上述收发完整消息的接口。消息编号默认按类型的完整名称计算，两端使用同一个类型即可得到相同的编号。</p>
+      </div>
+
+      <div id="requests">
+      <h3 id="requests-title">发送给服务端并等待结果</h3>
+      <p>上面的「准备」消息能告诉房主玩家点了按钮。如果客户端要等房主确认后才显示「已准备」，就把这次发送改成带回复类型的重载。</p>
+      <h4>客户端等待什么</h4>
+      <p>这一例里，客户端用 <code>ReadyRequest</code> 告诉房主自己为第几局准备，再等一条 <code>ReadyReply</code> 读取房主的判断。</p>
+      <figure class="listing"><figcaption>客户端发送准备操作并读取结果</figcaption><pre><code>var reply = await network.SendToServerAsync&lt;ReadyRequest, ReadyReply&gt;(
+    new ReadyRequest { Round = 1 });
+
+UnityEngine.Debug.Log(reply.Accepted ? "准备成功" : "准备失败");</code></pre></figure>
+      <p><code>ReadyRequest</code> 带上玩家要准备的局数。<code>ReadyReply</code> 带回房主的判断，客户端从 <code>reply.Accepted</code> 读取它。</p>
+
+      <p>这个重载需要 Host 登记一个能返回结果的处理方法。写法见下文的 <a href="#request-handler">[NetworkRequest]</a>，那里包含两端共用的消息定义。</p>
+
+      <h4>框架怎么把回复交给对应的调用</h4>
+      <figure class="diagram">
+        <figcaption>请求与回复如何对应</figcaption>
+        <div class="diagram-actors" aria-hidden="true"><strong>发送端</strong><strong>房主</strong></div>
+        <ol class="diagram-sequence">
+          <li class="to"><span class="visually-hidden">发送端 → 房主 </span><span aria-hidden="true" class="diagram-line"></span><span>请求编号 + 业务消息</span></li>
+          <li class="back"><span class="visually-hidden">房主 → 发送端 </span><span aria-hidden="true" class="diagram-line"></span><span>同一请求编号 + 业务回复</span></li>
+        </ol>
+      </figure>
+      <div class="network-notes">
+        <h3 class="network-notes-title">等待时长与失败处理</h3>
+        <p>同一个客户端可以同时等多个回复。框架给每次调用分配一个编号，房主在回复里带回同一个编号，客户端就知道应该完成哪个 <code>await</code>。同一连接上的请求按接收顺序处理，异步业务等待期间仍可接收普通消息和心跳。默认等待 8 秒，可通过 <code>timeout</code> 调整。处理失败会报告 <code>NetworkRequestException</code>，断开连接会结束还在等待的调用。</p>
+        <p>如果游戏允许重试购买，可以用自己的业务操作 ID 识别重复提交。</p>
+      </div>
+
+      <p><code>ReadyReply</code> 只会回到点按钮的那个人。如果所有人都需要看见当前准备名单，可以让房主更新<a href="#state">网络 Model</a>，让后来加入的人也能拿到当前名单。</p>
+      </div>
+    </section>
+
+    <section id="objects" aria-labelledby="objects-title">
+      <h2 id="objects-title">网络对象</h2>
+      <p>网络对象同步场景里某个对象的生命周期和状态。比如房主刷出两只怪物，客户端需要知道刷了什么、刷在哪儿，之后还要能分清每次更新对应的是哪一只。框架给每只怪物分配一个网络对象 ID。各端按这个 ID 维护自己场景里的怪物实例。</p>
+      <h3>生成、移动和销毁怪物</h3>
+      <p>生成消息里还需要带上怪物的种类。各端先用 <code>RegisterPrefab("Enemy", enemyPrefab)</code> 约定 <code>"Enemy"</code> 对应本地哪份预制件。这个名称就是 <code>PrefabId</code>。两只怪物可以用同一个 <code>PrefabId</code> 创建，但之后用各自的对象 ID 更新或销毁。</p>
+      <figure class="diagram">
+        <figcaption>一个对象 ID 如何产生各端副本</figcaption>
+        <ol class="diagram-flow">
+          <li><strong>房主对象表</strong><span>生成、改姿态、销毁</span></li>
+          <li><strong>发送状态</strong><span>快照与更新携带对象 ID</span></li>
+          <li><strong>NetworkObjectViews</strong><span>按 PrefabId 管理本地副本</span></li>
+          <li><strong>本地场景</strong><span>生成、移动或移除对应怪物</span></li>
+        </ol>
+      </figure>
+      <figure class="listing"><figcaption>先登记怪物预制件，再用对象 ID 操作这一只怪物</figcaption><pre><code>using CatAndFish.Network;
+using UnityEngine;
+
+// 每端登记自己的预制件。结束时调用 views.Dispose()。
+var views = new NetworkObjectViews(network);
+views.RegisterPrefab("Enemy", enemyPrefab);
+
+// 房主端。返回的 ID 在当前房间中唯一。
+ulong id = network.SpawnNetworkObject("Enemy", spawnPoint, Quaternion.identity, "50 HP");
+network.UpdateNetworkObject(id, nextPosition, nextRotation);
+if (views.TryGetView(id, out var enemy))
+    Debug.Log(enemy.transform.position); // 本端画面中的位置。
+network.DespawnNetworkObject(id);</code></pre></figure>
+      <h3>让客户端看到怪物平滑移动</h3>
+      <p>如果客户端每次收到新坐标就把怪物放到那个位置，画面会一小步一小步地跳。例如坐标从 <code>x = 2</code> 更新到 <code>x = 3</code>，插值会让怪物在几帧里逐渐走到 3。可以在登记预制件时设置过渡时长。</p>
+      <figure class="listing"><figcaption>分别设置发送节奏和画面过渡</figcaption><pre><code>// 房主在创建房间前配置。默认 TimeSpan.Zero，表示即时发送。
+network.NetworkObjectSyncInterval = System.TimeSpan.FromMilliseconds(50);
+
+// 在注册 Enemy 时使用带过渡参数的重载。
+views.RegisterPrefab("Enemy", enemyPrefab,
+    interpolationDuration: 0.05f, // 客户端用 50 ms 过渡到目标位置和旋转。
+    snapDistance: 5f);            // 位置跳变达到 5 个单位时直接对齐。</code></pre></figure>
+      <p><code>NetworkObjectSyncInterval</code> 决定房主隔多久发一次位置，<code>interpolationDuration</code> 决定客户端收到位置后用多久过渡过去。</p>
+      <div class="network-notes">
+        <h3 class="network-notes-title">网络对象怎样出现在各端的场景里</h3>
+        <ol>
+          <li><code>SpawnNetworkObject</code> 把对象写入房间的网络对象表，键是 <code>ulong</code> ID。<code>UpdateNetworkObject</code> 修改权威数据；<code>DespawnNetworkObject</code> 移除。<code>Data</code> 可传业务字符串，更新时传 <code>null</code> 保留旧值，空字符串可清空。</li>
+          <li>启用 <code>NetworkObjectSyncInterval</code> 后，姿态先按 ID 保留最新值，到周期再批量发送；生成、销毁和业务数据照常即时发送，业务数据帧携带当前姿态。晚加入与重连收到存活对象快照。</li>
+          <li><code>NetworkObjectViews</code> 收到对象状态变化后，会在本地场景创建、更新或回收对应对象。可通过 <code>applyState</code> 更新业务表现，也可注册自定义 <code>create</code> / <code>release</code> 接入对象池。</li>
+          <li>开启插值后，客户端在 Unity 主循环平滑更新位置与旋转。中途换目标从当前画面继续。首次生成、快照恢复以及达到跳变阈值时直接对齐，房主也直接应用位置。无新目标的业务数据更新会保留当前插值进度。</li>
+        </ol>
+      </div>
+      <p><code>TryGetNetworkObject</code> 和 <code>GetNetworkObjects</code> 读取状态；<code>TryGetView</code> 读取本地 Unity 实例。插值时两者的位置可能暂时不同。<code>interpolationDuration = 0</code> 表示直接应用，<code>snapDistance = 0</code> 表示关闭距离判定。</p>
+    </section>
+
+    <section id="frames" aria-labelledby="frames-title">
+      <h2 id="frames-title">帧同步</h2>
+      <p>上一节里，房主算好怪物的位置，再把结果发给客户端。帧同步传的是每一步要用的<strong>输入</strong>。比如一个网格对局，房主告诉各端第 20 步是谁向左、谁向右，各端用同一套规则各自算出下一步的位置。</p>
+      <p><code>Tick</code> 是游戏逻辑的步数。房主把每一步的输入汇总并发成确认帧。参与模拟的各端从相同的起始状态出发，按同样的顺序执行输入。游戏负责提供模拟规则和推进频率，框架负责组织输入和确认帧。</p>
+      <figure class="diagram">
+        <figcaption>每个逻辑 Tick 怎样共享输入</figcaption>
+        <ol class="diagram-flow">
+          <li><strong>收集输入</strong><span>参与端提交未来 Tick</span></li>
+          <li><strong>房主推进</strong><span>按成员汇总并填补缺席输入</span></li>
+          <li><strong>发送确认帧</strong><span>携带该 Tick 的输入批次</span></li>
+          <li><strong>客户端重放</strong><span>同顺序运算并校验</span></li>
+        </ol>
+      </figure>
+      <figure class="listing"><figcaption>绑定模拟并推进 Tick</figcaption><pre><code>// battle 由游戏提供，包含快照、恢复、模拟和校验逻辑。
+// TInput 是 struct，TState 是 class。两端在入房前绑定同一套模拟。
+network.BindFrameSync&lt;Input, BattleSnapshot&gt;(
+    battle.Capture, battle.Restore, battle.Simulate,
+    validateInput: input =&gt; input.IsValid,
+    checksum: battle.Checksum);
+
+// 房主确定参赛成员，游戏的固定逻辑时钟调用 AdvanceFrame()。
+// network.StartFrameSync(readyMembers);
+// network.AdvanceFrame();
+
+// 参与模拟的任意一端可以提交未来 Tick 的输入。
+if (network.CanSubmitFrameInput)
+    await network.SubmitFrameInput(network.FrameTick + 2, currentInput);
+
+// 房主在本轮结束时调用 network.StopFrameSync()。</code></pre></figure>
+      <div class="network-notes">
+        <h3 class="network-notes-title">房主怎样把收到的输入整理成确认帧</h3>
+        <ol>
+          <li><code>StartFrameSync</code> 固定参赛名单及顺序，把起始快照发给客户端。客户端用这个快照恢复模拟状态。</li>
+          <li><code>SubmitFrameInput</code> 提交未来 Tick，最多领先 <code>MaxFrameInputLead</code>（8）。房主校验参与者与输入，按 Tick 和成员保存。房主自己的输入直接放进本端待处理表。</li>
+          <li><code>AdvanceFrame</code> 取出当前 Tick 的整批输入。缺席输入按 <code>default(TInput)</code> 处理。房主先模拟并发送确认帧，客户端按同一顺序重放。</li>
+          <li>配置校验和后，状态不一致触发 <code>FrameSyncMismatch(tick)</code>。后加入与重连的客户端会收到当前帧快照；只有在本轮参与者名单中的成员可以提交输入。</li>
+        </ol>
+      </div>
+      <p class="note"><code>FrameTick</code> 是逻辑步编号。固定步频率、确定性规则以及发生校验不一致后的处理由游戏提供。</p>
+    </section>
+
+    <section id="diagnostics" aria-labelledby="diagnostics-title">
+      <h2 id="diagnostics-title">延迟与诊断</h2>
+      <p>假如客户端点了「准备」，界面过一会儿才变，先查连接往返时间，看看消息来回用了多久。再查本端发送队列，看消息是否还在等发送。如果要确认某一条准备消息有没有进出网络服务，就看收发记录。<code>TryGetRoundTripTime</code>、<code>TryGetSendQueueStats</code> 和 <code>MessageTraced</code> 分别提供这三类信息。</p>
+      <figure class="diagram">
+        <figcaption>一次往返延迟采样</figcaption>
+        <div class="diagram-actors" aria-hidden="true"><strong>发起端</strong><strong>对端</strong></div>
+        <ol class="diagram-sequence">
+          <li class="to"><span class="visually-hidden">发起端 → 对端 </span><span aria-hidden="true" class="diagram-line"></span><span>发送带序号的 Ping</span></li>
+          <li class="back"><span class="visually-hidden">对端 → 发起端 </span><span aria-hidden="true" class="diagram-line"></span><span>返回相同序号的 Pong</span></li>
+        </ol>
+      </figure>
+      <figure class="listing"><figcaption>查看某条直接连接的往返延迟和队列</figcaption><pre><code>// 客户端查询到服务端的延迟或发送队列时，使用 RoomServerId。服务端查询某位玩家时，传该玩家的成员 ID。
+int peerId = network.RoomServerId;
+
+if (network.TryGetRoundTripTime(peerId, out var ping))
+    UnityEngine.Debug.Log($"RTT {ping.TotalMilliseconds:0} ms");
+
+if (network.TryGetSendQueueStats(peerId, out var queue))
+    UnityEngine.Debug.Log($"待发 {queue.PendingMessages} 条 / {queue.PendingBytes} B");
+
+// 调试时也可订阅 network.MessageTraced，并在观察结束后取消订阅。</code></pre></figure>
+      <div class="network-notes">
+        <h3 class="network-notes-title">怎样读懂测量结果</h3>
+        <p>两端用心跳的发送和回复时间计算 RTT。RTT 包含发送排队和两端处理时间。首个样本出现前、样本过期或连接离线时，查询返回 <code>false</code>。重连后，框架会重新测量。</p>
+        <p><code>NetworkSendQueueStats</code> 包含待发消息数、字节数、最老消息等待时长及合并次数。队列的 <code>latestKey</code> 合并允许替换指定的待发快照。<code>MessageTraced</code> 提供路由方向、目标或来源、收件人数、消息编号、类型名称、字节数和 JSON，适合定位单条消息。</p>
+      </div>
+      <p class="note"><strong>版本检查</strong>　遇到版本不兼容时，先对照两端的<a href="#protocol-version">联机协议版本</a>。框架也会检查底层握手格式。区分独立服务器与 Host 的发送者编号时，底层握手格式也更新了。使用旧构建的客户端和服务端都需要重新构建，才能使用同一版本联机。</p>
+    </section>
+
+    <section id="receive-attributes" aria-labelledby="receive-attributes-title">
+      <h2 id="receive-attributes-title">用特性登记接收方法</h2>
+      <p>前面用服务 API 发送消息，也可以手动登记普通消息的回调。这里把接收规则写到方法定义上，再由 <code>RegisterNetworkMethods()</code> 一次登记。两个特性的差异在于接收方法是否要把处理结果发回去。</p>
+      <h3>收到消息时执行 · [OnNetworkMessage]</h3>
+      <p>接收方法多起来后，可以用 <code>[OnNetworkMessage]</code> 把消息类型直接写在方法上。初始化时，把接收对象交给 <code>RegisterNetworkMethods()</code>。框架查找这个对象上标记过的方法，完成原先由 <code>RegisterHandler()</code> 做的登记。发送方的写法与上面一样。</p>
+      <p>沿用同样的 <code>PlayerReady</code> 和 <code>MatchStarted</code> 消息。回调仍接收两个参数，<code>senderId</code> 表示谁发的，<code>message.Round</code> 表示发送方传来的局数。</p>
+      <figure class="listing"><figcaption>在接收方法上写明消息类型</figcaption><pre><code>using CatAndFish.Network;
+
+public sealed class HostMessages
+{
+    [OnNetworkMessage(typeof(PlayerReady))]
+    private void MarkReady(int senderId, PlayerReady message)
+    {
+        UnityEngine.Debug.Log($"成员 {senderId} 已准备第 {message.Round} 局");
+    }
+}
+
+public sealed class ClientMessages
+{
+    [OnNetworkMessage(typeof(MatchStarted))]
+    private void StartMatch(int senderId, MatchStarted message)
+    {
+        UnityEngine.Debug.Log($"服务端 {senderId} 通知开始第 {message.Round} 局");
+    }
+}</code></pre></figure>
+      <figure class="listing"><figcaption>创建或加入房间前，在各端绑定自己的接收对象</figcaption><pre><code>// 房主端只执行这一行。
+network.RegisterNetworkMethods(new HostMessages());
+
+// 客户端只执行这一行。
+network.RegisterNetworkMethods(new ClientMessages());</code></pre></figure>
+      <p><code>RegisterNetworkMethods()</code> 根据特性登记回调，收到消息时按相同的类型规则查找处理方法。绑定时会检查特性写的类型是否与消息参数一致。只关心谁发的，可以只接收 <code>senderId</code>。只关心消息到了，也可以写无参方法。</p>
+      <div class="network-notes">
+        <h3 class="network-notes-title">解除接收登记</h3>
+        <p>需要解绑时，保留接收对象的引用，并交给 <code>UnregisterNetworkMethods()</code>。手动登记的回调则用 <code>UnregisterHandler&lt;T&gt;()</code> 移除。同一消息类型只能有一个接收处理器。</p>
+      </div>
+      <h3 id="request-handler">收到消息并回复 · [NetworkRequest]</h3>
+      <p>在房主端给处理方法标上 <code>[NetworkRequest]</code>，创建房间前通过 <code>RegisterNetworkMethods()</code> 绑定。收到 <code>ReadyRequest</code> 时，框架把消息和发送者的成员 ID 交给这个方法，再把 <code>return</code> 的结果送回发起者。</p>
+      <figure class="listing"><figcaption>两端共用消息类型，房主登记处理方法</figcaption><pre><code>using System;
+using CatAndFish.Network;
+
+[Serializable]
+public sealed class ReadyRequest { public int Round; }
+
+[Serializable]
+public sealed class ReadyReply { public bool Accepted; }
+
+public sealed class RoomRequests
+{
+    [NetworkRequest]
+    private ReadyReply AcceptReady(int senderId, ReadyRequest request)
+    {
+        return new ReadyReply { Accepted = senderId &gt; 0 &amp;&amp; request.Round &gt; 0 };
+    }
+}
+
+// 在房主创建房间前执行。
+network.RegisterNetworkMethods(new RoomRequests());</code></pre></figure>
+    </section>
+
+    <section id="rpc" aria-labelledby="rpc-title">
+      <h2 id="rpc-title">用发送特性调用另一端的方法</h2>
+      <p>前面讲的两种消息写法里，发送端构造消息，接收端另外登记方法。发送特性把这两边的代码写成一个方法声明。调用方传普通参数，框架负责把参数送到目标端，再在目标端的对象上执行方法体。</p>
+      <p>下面的 <code>RoomActions</code> 是游戏自己写的类，集中放「准备」「开始」「显示提示」这三个操作。两端各有自己的实例。<code>[SendToServer]</code> 让房主处理准备并返回结果，<code>[SendToClient]</code> 让选中的客户端执行开始或显示提示。</p>
+      <figure class="diagram">
+        <figcaption>特性调用的执行方向</figcaption>
+        <div class="diagram-actors" aria-hidden="true"><strong>客户端</strong><strong>房主</strong></div>
+        <ol class="diagram-sequence">
+          <li class="to"><span class="visually-hidden">客户端 → 房主 </span><span aria-hidden="true" class="diagram-line"></span><span>[SendToServer] 执行房主方法</span></li>
+          <li class="back"><span class="visually-hidden">房主 → 客户端 </span><span aria-hidden="true" class="diagram-line"></span><span>返回 Task 的业务结果</span></li>
+          <li class="back"><span class="visually-hidden">房主 → 客户端 </span><span aria-hidden="true" class="diagram-line"></span><span>[SendToClient] 发给一位玩家或所有远端客户端</span></li>
+        </ol>
+      </figure>
+      <figure class="listing"><figcaption>房主和客户端共用的方法定义</figcaption><pre><code>using System;
+using System.Threading.Tasks;
+using CatAndFish.Network;
+
+[Serializable]
+public sealed class SetReadyReply { public bool Accepted; }
+
+public sealed class RoomActions
+{
+    [SendToServer]
+    public Task&lt;SetReadyReply&gt; SetReady(int round, RpcContext context = default)
+    {
+        // 客户端发来请求后，方法体在房主端执行。
+        // 框架从连接取得发送者 ID。
+        UnityEngine.Debug.Log($"成员 {context.SenderId} 已准备第 {round} 局");
+        return Task.FromResult(new SetReadyReply { Accepted = true });
+    }
+
+    [SendToClient(Broadcast = true)]
+    public void StartClients(int round)
+    {
+        // 每个远端客户端收到后，各自在本地执行。
+        UnityEngine.Debug.Log($"进入第 {round} 局");
+    }
+
+    [SendToClient]
+    public void ShowHint(string text, RpcTarget target)
+    {
+        // 只有房主选中的客户端执行。
+        UnityEngine.Debug.Log(text);
+    }
+}</code></pre></figure>
+      <h3>创建或加入房间前，两端各自绑定一次</h3>
+      <p>把本端的 <code>RoomActions</code> 实例交给本端的 <code>NetworkService</code>。这样，发送时框架能找到连接，接收时也能找到具体在哪个实例上执行。绑定完成后，才由游戏代码按需要调用这些方法。</p>
+      <figure class="listing"><figcaption>房主端初始化</figcaption><pre><code>var hostActions = new RoomActions();
+network.RegisterNetworkMethods(hostActions); // 这里的 network 是房主自己的服务。</code></pre></figure>
+      <figure class="listing"><figcaption>客户端初始化</figcaption><pre><code>var clientActions = new RoomActions();
+network.RegisterNetworkMethods(clientActions); // 这里的 network 是客户端自己的服务。</code></pre></figure>
+      <h3>客户端按下「准备」</h3>
+      <figure class="listing"><figcaption>写在客户端的异步按钮回调里</figcaption><pre><code>var reply = await clientActions.SetReady(round: 1);
+if (reply.Accepted)
+    UnityEngine.Debug.Log("准备成功");</code></pre></figure>
+      <p><code>[SendToServer]</code> 把参数 <code>1</code> 发给房主。房主在自己的 <code>hostActions</code> 上执行 <code>SetReady()</code> 的方法体，再把 <code>SetReadyReply</code> 发回客户端。客户端的 <code>await</code> 拿到这个结果。</p>
+      <h3>房主按下「开始」</h3>
+      <figure class="listing"><figcaption>写在房主的开始按钮回调里</figcaption><pre><code>hostActions.StartClients(round: 1);</code></pre></figure>
+      <p><code>[SendToClient(Broadcast = true)]</code> 会把第 1 局的参数发给所有远端客户端。每个客户端在自己的 <code>clientActions</code> 上执行 <code>StartClients()</code> 的方法体。</p>
+      <h3>房主只通知一位玩家</h3>
+      <figure class="listing"><figcaption>例如只给房间里的成员 2 发提示</figcaption><pre><code>int memberId = 2;
+hostActions.ShowHint("你已准备", RpcTarget.One(memberId));</code></pre></figure>
+      <p><code>RpcTarget.One(memberId)</code> 指定接收者。只有成员 2 那边会执行 <code>ShowHint()</code> 的方法体，显示这条提示。</p>
+      <p>示例用日志代替游戏逻辑。实际项目可以在 <code>SetReady()</code> 里登记玩家状态，在 <code>StartClients()</code> 里打开对局界面。房主自己的界面由房主本地代码打开。</p>
+      <div class="network-notes">
+        <h3 class="network-notes-title">带发送特性的方法在哪里执行</h3>
+        <p>客户端调用带 <code>[SendToServer]</code> 的方法时，框架把参数送到服务端，由服务端执行并返回结果。方法可以通过 <code>RpcContext.SenderId</code> 读取发起者编号。服务端自己调用时，方法在本地执行。</p>
+        <p><code>[SendToClient]</code> 根据 <code>RpcTarget.One(id)</code> 发送给一位玩家。设置 <code>Broadcast = true</code> 时发给所有远端客户端。接收端验证调用来自房主，再执行原方法体。</p>
+      </div>
+      <p class="note">带发送特性的方法应为非泛型类上的非虚实例方法。<code>[SendToServer]</code> 方法返回 <code>Task&lt;可序列化回复类&gt;</code>，<code>[SendToClient]</code> 方法返回 <code>void</code>。单播的 <code>RpcTarget</code> 必须放在末尾。需要使用 <code>RpcContext</code> 时，将它声明为服务端方法末尾的可选参数。</p>
+    </section>
+
+    <section id="state" aria-labelledby="state-title">
+      <h2 id="state-title">网络 Model</h2>
+      <p>网络 Model 同步的是<strong>游戏当前的数据</strong>。以购买药水为例，买家要收到这次购买成功还是失败，所有人还要看到商店现在剩几瓶。购买结果可以用前面发送方法的返回值带回，库存则适合保存在网络 Model 里，由框架在入房时同步当前值，在库存变化后同步更新。</p>
+      <p>设计一个同步字段时，先确定房主需要保存几份。库存全房间共用一份，钱包每位玩家各有一份。再确定谁能改和谁能看到。例如外观颜色归某位玩家，但其他人也需要看到。</p>
+      <div class="table"><table>
+        <thead><tr><th scope="col">数据</th><th scope="col">房主保存几份</th><th scope="col">谁可以修改</th><th scope="col">谁收到更新</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">商店库存</th><td>全房间一份</td><td>房主</td><td>房间里的所有客户端</td></tr>
+          <tr><th scope="row">金币</th><td>每个玩家一份</td><td>房主</td><td>这份金币所属的玩家</td></tr>
+          <tr><th scope="row">外观颜色</th><td>每个玩家一份</td><td>所属玩家提交，房主校验</td><td>房间里的所有客户端</td></tr>
+        </tbody>
+      </table></div>
+      <p><code>Recipients</code> 是开发者写在 <code>[NetworkSync]</code> 里的接收范围。房主发送更新时，按这个配置选接收者。<code>Room</code> 表示发给房间里的客户端，<code>Owner</code> 表示只发给这份玩家数据所属的客户端。外观颜色可以发给全房间，同时仍然按成员各保存一份。</p>
+      <h3 id="room-model">全房间共用一份数据</h3>
+      <p>比如商店原本有 10 瓶药水，玩家 A 买了 2 瓶，房主把库存改成 8。玩家 B 打开同一家商店，也应该看到 8。后来加入的人入房时会收到当前库存，之后继续接收变化。</p>
+      <p>库存先写成普通的 <code>IModel</code>。给 <code>Quantity</code> 加上 <code>[NetworkSync]</code>，就可以同步这个字段。房主和客户端各自把库存 Model 和 <code>NetworkService</code> 注册进架构，<code>Initialize()</code> 会自动绑定同步字段。</p>
+      <figure class="listing"><figcaption>注册共享库存，再修改一项库存数量</figcaption><pre><code>using CatAndFish.Core;
+using CatAndFish.Network;
+
+public sealed class ShopStock : IModel
+{
+    [NetworkSync("shop.stock")]
+    public readonly BindableDictionary&lt;int, int&gt; Quantity = new();
+}
+
+// 房主和客户端各自执行一次，再创建或加入房间。
+var architecture = Architecture.Create();
+var network = new NetworkService();
+var stock = new ShopStock();
+architecture.RegisterModel(stock);
+architecture.RegisterService(network);
+architecture.Initialize();
+
+// 房主更新商品 1001 的库存，客户端会收到这条变化。
+// stock.Quantity[1001] = 8;</code></pre></figure>
+      <figure class="diagram">
+        <figcaption>房主更新共享库存</figcaption>
+        <div class="diagram-actors" aria-hidden="true"><strong>客户端</strong><strong>房主</strong></div>
+        <ol class="diagram-sequence">
+          <li class="back"><span class="visually-hidden">房主 → 客户端 </span><span aria-hidden="true" class="diagram-line"></span><span>库存改成 8，各端的库存 Model 更新</span></li>
+        </ol>
+      </figure>
+      <div class="network-notes">
+        <h3 class="network-notes-title">房间 Model 怎么绑定和同步</h3>
+        <ol>
+          <li><code>Architecture.Initialize()</code> 调用网络服务的初始化方法。网络服务扫描已注册的房间 Model，通过 <code>BindRoomState()</code> 订阅带 <code>[NetworkSync]</code> 的 <code>readonly</code> 字段。</li>
+          <li>同步键默认由声明类型的完整名称和字段名组成，也可以像 <code>shop.stock</code> 一样显式指定。独立使用 <code>NetworkService</code> 时，两端在创建或加入房间前调用 <code>BindRoomState(model)</code>。</li>
+          <li>服务端修改字段后，框架发送新值或集合变化。客户端收到变化后，更新自己的 Model。</li>
+        </ol>
+      </div>
+      <p><code>Bindable&lt;T&gt;</code> 同步完整值。原地修改引用对象时可通过 <code>Mutate</code> 触发通知。<code>BindableDictionary&lt;K,V&gt;</code> 和 <code>BindableList&lt;T&gt;</code> 的常规操作可以同步条目变化。房间字段省略 <code>Recipients</code> 时，所有在房间里的客户端都会收到更新（<code>SyncRecipients.Room</code>）。</p>
+      <h3 id="player-models">每位玩家各有一份数据</h3>
+      <p>玩家 Model 是每个成员各有一份的数据。A 买完药水，房主只扣 A 的金币，B 的钱包保持原来的数值。<code>[ServerManagedPerPlayer]</code> 让框架按成员 ID 管理实例，<code>BindPlayerModel()</code> 绑定本地实例，也支持指定房主侧的实例工厂。</p>
+
+      <h4>由房主管理的金币</h4>
+      <p><code>[ServerAuthoritative]</code> 表示房主维护正式值，也是玩家 Model 的默认写入方式。玩家字段默认使用 <code>Owner</code> 接收范围，扣掉 A 的金币后，只有 A 会收到新的余额。</p>
+      <figure class="listing"><figcaption>让房主管理每个玩家自己的金币</figcaption><pre><code>[ServerManagedPerPlayer, ServerAuthoritative]
+public sealed class Wallet : IModel
+{
+    [NetworkSync("wallet.gold")]
+    public readonly Bindable&lt;int&gt; Gold = new();
+}
+
+// 两端在创建或加入房间前绑定自己的钱包。
+network.BindPlayerModel(new Wallet());
+
+// 房主处理购买时，按买家的成员 ID 找到对应钱包。
+// network.GetModel&lt;Wallet&gt;(buyerId).Gold.Value -= 5;</code></pre></figure>
+
+      <h4>玩家能自己改的外观</h4>
+      <p>颜色也属于某个玩家，但可以由本人选择，而且别人也要看得见。<code>[OwnerAuthoritative]</code> 允许本人提交自己的颜色，<code>Recipients = SyncRecipients.Room</code> 让房主把确认后的颜色发给全房间。示例的 <code>acceptOwnerWrite</code> 会收到房主保存的玩家外观 Model、字段键和拟写入的值，这里只检查字段和值。</p>
+      <figure class="listing"><figcaption>让玩家修改自己的颜色</figcaption><pre><code>[ServerManagedPerPlayer, OwnerAuthoritative]
+public sealed class Appearance : IModel
+{
+    [NetworkSync("player.color", Recipients = SyncRecipients.Room)]
+    public readonly Bindable&lt;int&gt; Color = new(1);
+}
+
+var appearance = new Appearance();
+network.BindPlayerModel(appearance,
+    acceptOwnerWrite: (playerAppearance, key, value) =&gt; key == "player.color"
+        &amp;&amp; value is int color &amp;&amp; color &gt;= 1 &amp;&amp; color &lt;= 4);
+
+// 客户端入房后修改自己的外观。
+// appearance.Color.Value = 2;</code></pre></figure>
+      <figure class="diagram">
+        <figcaption>玩家提交颜色后，房主校验并同步</figcaption>
+        <div class="diagram-actors" aria-hidden="true"><strong>客户端</strong><strong>房主</strong></div>
+        <ol class="diagram-sequence">
+          <li class="to"><span class="visually-hidden">客户端 → 房主 </span><span aria-hidden="true" class="diagram-line"></span><span>本人提交颜色编号</span></li>
+          <li class="back"><span class="visually-hidden">房主 → 客户端 </span><span aria-hidden="true" class="diagram-line"></span><span>校验通过后同步给各端，拒绝时把正式值回发给本人</span></li>
+        </ol>
+      </figure>
+      <div class="network-notes">
+        <h3 class="network-notes-title">玩家 Model 怎么接收和查询</h3>
+        <p>服务端先确认玩家提交的是自己的字段，再用 <code>acceptOwnerWrite</code> 校验具体值。通过后，框架按字段设置的范围发送更新。用 <code>GetModel</code> 或 <code>TryGetModel</code> 按成员 ID 查询。每个客户端使用绑定的本地实例，并为其他在线成员的公开字段建立镜像。</p>
+        <p>服务器权威的 <code>Bindable&lt;T&gt;</code> 完整值可以设置 <code>Coalesce = true</code>，用新值替换同一字段的待发旧值。玩家权威字段和集合增量按各自的发送规则处理。</p>
+      </div>
+    </section>
+
+    <section id="reference" aria-labelledby="reference-title">
+      <h2 id="reference-title">API、事件与特性索引</h2>
+      <p>这里按功能归纳公开入口。按名称搜索后，可通过左列链接回到介绍它的章节。</p>
+      <div id="search-ui" hidden>
+        <label for="api-search">按 API、特性或用途查找</label>
+        <input id="api-search" type="search" placeholder="例如 Reconnect、NetworkSync、插值" aria-controls="api-table">
+        <p id="search-result" role="status"></p>
+      </div>
+      <div class="table"><table id="api-table">
+        <thead><tr><th scope="col">章节</th><th scope="col">公开成员与类型</th></tr></thead>
+        <tbody>
+          <tr><td><a href="#receive-attributes">特性用法</a></td><td><code>[OnNetworkMessage]</code> · 标记普通消息的接收方法。收到指定类型的消息时调用该方法。</td></tr>
+          <tr><td><a href="#request-handler">特性用法</a></td><td><code>[NetworkRequest]</code> · 标记 Host 的业务处理方法，框架把返回值送回发起方。</td></tr>
+          <tr><td><a href="#rpc">特性用法</a></td><td><code>[SendToServer]</code> · 标记由 Host 执行的方法。客户端传入参数并等待返回结果。</td></tr>
+          <tr><td><a href="#rpc">特性用法</a></td><td><code>[SendToClient]</code> · 标记由指定客户端或全部远端客户端执行的方法。</td></tr>
+          <tr><td><a href="#state">特性用法</a></td><td><code>[NetworkSync]</code> · 声明 Model 中需要同步的字段，可指定同步键、接收范围和是否合并待发旧值。</td></tr>
+          <tr><td><a href="#player-models">特性用法</a></td><td><code>[ServerManagedPerPlayer]</code> · 让房主按成员 ID 为这种 Model 管理各自的实例。</td></tr>
+          <tr><td><a href="#player-models">特性用法</a></td><td><code>[ServerAuthoritative]</code> · 声明玩家 Model 的正式数据由 Host 修改。</td></tr>
+          <tr><td><a href="#player-models">特性用法</a></td><td><code>[OwnerAuthoritative]</code> · 允许数据所属的玩家提交自己的修改，由 Host 校验。</td></tr>
+          <tr><td><a href="#rooms">房间与准入</a></td><td><code>StartHost</code>、<code>HostSteam</code>、<code>StartServer</code>、<code>JoinAsync</code>、<code>JoinSteamAsync</code>、<code>Leave</code>、<code>Dispose</code>、<code>KickAsync</code>、<code>GetOfflineMembers</code>、<code>ReleaseSeat</code>、<code>RoomSettings(MaxPlayers, CanJoin)</code>、<code>NetworkJoinRequest(Transport, SteamId, JoinData)</code>、<code>NetworkJoinException.Reason</code></td></tr>
+          <tr><td><a href="#rooms">角色、席位与回调</a></td><td><code>Role</code>、<code>IsServer</code>、<code>IsClient</code>、<code>NetworkMemberId</code>、<code>HostMemberId</code>、<code>ServerPeerId</code>、<code>RoomServerId</code>、<code>Members</code>、<code>ProtocolVersion</code>、<code>RoomChanged</code>、<code>ClientJoined</code>、<code>ClientLeft</code>、<code>ClientReconnected</code>、<code>Disconnected</code>、<code>NetworkRole</code>、<code>NetworkDisconnectReason</code>、<code>NetworkJoinFailure</code></td></tr>
+          <tr><td><a href="#rooms">重连</a></td><td><code>ReconnectAsync</code>、<code>CancelReconnect</code>、<code>AutoReconnectEnabled</code>、<code>IsAutoReconnecting</code>、<code>CanReconnect</code>、<code>RetainOfflinePlayers</code>、<code>ReconnectTicketDirectory</code></td></tr>
+          <tr><td><a href="#transport">传输方式</a></td><td><code>SelectedTransport</code>、<code>ActiveTransport</code>、<code>NetworkTransport.Tcp</code> / <code>.Steam</code>、<code>SteamRoomEndPoint</code>。自定义传输可实现 <code>IRoomTransport</code> 和 <code>IRoomConnection</code>。</td></tr>
+          <tr><td><a href="#messages">普通消息</a></td><td><code>RegisterMessage</code>、<code>RegisterHandler</code>、<code>UnregisterHandler</code>、<code>RegisterNetworkMethods</code>、<code>UnregisterNetworkMethods</code>、<code>SendToServerAsync</code>、<code>SendToAsync</code>、<code>BroadcastAsync</code>、<code>[OnNetworkMessage]</code></td></tr>
+          <tr><td><a href="#requests">发送并等待结果</a></td><td><code>SendToServerAsync&lt;TMessage, TReply&gt;</code>、<code>[NetworkRequest]</code>、<code>NetworkRequestException</code></td></tr>
+          <tr><td><a href="#rpc">特性调用</a></td><td><code>[SendToServer]</code>、<code>[SendToClient]</code>、<code>SendToClient.Broadcast</code>、<code>RpcContext.SenderId</code>、<code>RpcTarget.One</code> / <code>.MemberId</code></td></tr>
+          <tr><td><a href="#state">网络 Model</a></td><td><code>BindRoomState</code>、<code>BindPlayerModel</code>、<code>GetModel</code>、<code>TryGetModel</code>、<code>[NetworkSync]</code>（<code>Key</code>、<code>Recipients</code>、<code>Coalesce</code>）、<code>SyncRecipients</code>、<code>[ServerManagedPerPlayer]</code>、<code>[ServerAuthoritative]</code>、<code>[OwnerAuthoritative]</code></td></tr>
+          <tr><td><a href="#frames">帧同步</a></td><td><code>BindFrameSync</code>、<code>StartFrameSync</code>、<code>SubmitFrameInput</code>、<code>AdvanceFrame</code>、<code>StopFrameSync</code>、<code>IsFrameSyncRunning</code>、<code>CanSubmitFrameInput</code>、<code>FrameTick</code>、<code>MaxFrameInputLead</code>、<code>FrameSyncMismatch</code>、<code>FrameInput&lt;T&gt;.MemberId</code> / <code>.Value</code></td></tr>
+          <tr><td><a href="#objects">网络对象</a></td><td><code>SpawnNetworkObject</code>、<code>UpdateNetworkObject</code>、<code>DespawnNetworkObject</code>、<code>TryGetNetworkObject</code>、<code>GetNetworkObjects</code>、<code>NetworkObjectsChanged</code>、<code>NetworkObjectSyncInterval</code>、<code>NetworkObjectState(PrefabId, Position, Rotation, Data)</code>、<code>NetworkObjectViews.RegisterPrefab</code> / <code>TryGetView</code> / <code>Dispose</code>、<code>interpolationDuration</code>、<code>snapDistance</code></td></tr>
+          <tr><td><a href="#diagnostics">诊断</a></td><td><code>TryGetRoundTripTime</code>、<code>TryGetSendQueueStats</code>、<code>MessageTraced</code>、<code>NetworkRoute</code>、<code>NetworkTrace</code>（<code>Route</code>、<code>PeerId</code>、<code>RecipientCount</code>、<code>MessageId</code>、<code>MessageName</code>、<code>ByteCount</code>、<code>Json</code>）、<code>NetworkSendQueueStats</code>（<code>PendingMessages</code>、<code>PendingBytes</code>、<code>OldestPendingAge</code>、<code>CoalescedMessages</code>）</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+  </div>
+  </div>
+</main>
+<script>
+  const chapterMenu = document.querySelector('#chapter-menu')
+  const chapterLinks = [...chapterMenu.querySelectorAll('a[href^="#"]')]
+  const chapterSections = chapterLinks.map(link => document.getElementById(link.hash.slice(1)))
+  const chapterProgress = document.querySelector('.network-progress')
+  const chapterProgressText = document.querySelector('#chapter-progress-text')
+  const chapterProgressBar = document.querySelector('#chapter-progress-bar')
+  let currentChapter = -1
+  let progressFrame = 0
+
+  function updateChapterProgress() {
+    progressFrame = 0
+    const scrollRange = document.documentElement.scrollHeight - window.innerHeight
+    const atEnd = scrollRange > 0 && window.scrollY >= scrollRange - 2
+    const offset = parseFloat(getComputedStyle(chapterSections[0]).scrollMarginTop) + 8
+    let nextChapter = 0
+    for (const [index, section] of chapterSections.entries()) {
+      if (!atEnd && section.getBoundingClientRect().top > offset) break
+      nextChapter = index
+    }
+
+    if (nextChapter !== currentChapter) {
+      if (currentChapter >= 0) chapterLinks[currentChapter].removeAttribute('aria-current')
+      chapterLinks[nextChapter].setAttribute('aria-current', 'location')
+      chapterProgressText.textContent =
+        (nextChapter + 1) + ' / ' + chapterLinks.length + ' · ' + chapterLinks[nextChapter].textContent
+      currentChapter = nextChapter
+    }
+    chapterProgressBar.value = scrollRange > 0
+      ? Math.min(100, Math.max(0, window.scrollY * 100 / scrollRange)) : 100
+  }
+
+  function scheduleChapterProgress() {
+    if (!progressFrame) progressFrame = window.requestAnimationFrame(updateChapterProgress)
+  }
+
+  chapterProgress.hidden = false
+  window.addEventListener('scroll', scheduleChapterProgress, { passive: true })
+  window.addEventListener('resize', scheduleChapterProgress)
+  window.addEventListener('pageshow', scheduleChapterProgress)
+  window.addEventListener('hashchange', scheduleChapterProgress)
+  new ResizeObserver(scheduleChapterProgress).observe(document.querySelector('.network-guide'))
+  scheduleChapterProgress()
+
+  const controls = document.querySelector('#search-ui')
+  const search = document.querySelector('#api-search')
+  const result = document.querySelector('#search-result')
+  const rows = [...document.querySelectorAll('#api-table tbody tr')]
+  controls.hidden = false
+
+  function filterApis() {
+    const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
+    let visible = 0
+    for (const row of rows) {
+      const text = row.textContent.toLowerCase()
+      row.hidden = !terms.every(term => text.includes(term))
+      if (!row.hidden) visible++
+    }
+    result.textContent = visible ? '显示 ' + visible + ' 组 API' : '没有匹配的 API'
+  }
+
+  search.addEventListener('input', filterApis)
+  window.addEventListener('pageshow', filterApis)
+  filterApis()
+</script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>场景启动 · CatAndFishFramework</title>
+<link rel="stylesheet" href="detail.css">
+<style>
+  .roles { display: grid; gap: 12px; margin: 0; }
+  .roles dt { color: var(--accent); overflow-wrap: anywhere; }
+  .roles dd { margin: 3px 0 0; color: var(--muted); line-height: 1.65; }
+  .steps { margin: 0; padding-left: 1.4em; line-height: 1.75; }
+  .steps li::marker { color: var(--accent); }
+  .trace { font-family: Consolas, "Microsoft YaHei", monospace; font-size: .9rem; }
+  .trace li + li { margin-top: 10px; }
+  .trace p { font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
+  details { border-top: 1px solid var(--line); padding: 10px 0; }
+  summary { cursor: pointer; color: var(--accent); }
+  summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+  details p { margin-top: 6px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a href="../framework-layers-preview.html#unity">← 返回框架结构图</a>
+    <h1>场景启动</h1>
+    <p>Unity 进入场景后，怎样把配置变成可用的框架实例？</p>
+  </header>
+  <article>
+    <section>
+      <h2>启动涉及哪些类</h2>
+      <dl class="roles">
+        <div><dt><code>ArchitectureBootstrap</code></dt><dd>挂在场景根节点上的组件。<code>Awake()</code> 启动框架，<code>Architecture</code> 属性保存这个组件成功创建的实例。</dd></div>
+        <div><dt><code>ArchitectureConfig</code></dt><dd>记录 Model、Service 和接口绑定的配置资源。<code>Build()</code> 读取配置、验证清单并交给 Builder。</dd></div>
+        <div><dt><code>ArchitectureBuilder</code></dt><dd>创建、注册和注入实例，再按计划初始化。返回后可以从 <code>Architecture.Instance</code> 获取 Model 和 Service。</dd></div>
+      </dl>
+    </section>
+    <section>
+      <h2>在 Unity 里配置启动场景</h2>
+      <ol class="steps">
+        <li>在启动场景创建一个独立的根 GameObject，挂上 <code>ArchitectureBootstrap</code>。</li>
+        <li>在组件的 Inspector 里打开 <strong>选择配置</strong>，选已有的 <code>ArchitectureConfig</code>，或点击 <strong>+ 创建配置</strong>。然后在下方登记需要的 Model、Service 和接口实现。</li>
+        <li>进入 Play。框架成功启动后，普通业务组件可在 <code>Start()</code> 使用服务。</li>
+      </ol>
+      <pre><code>using CatAndFish.Core;
+using UnityEngine;
+
+public sealed class MenuEntry : MonoBehaviour
+{
+    private void Start()
+    {
+        // ShopService 是示例业务服务，先在架构配置中登记。
+        var shop = Architecture.Instance.GetService&lt;ShopService&gt;();
+
+        // 在这里用 shop 处理初始菜单。
+    }
+}</code></pre>
+    </section>
+    <section>
+      <h2>从 Awake 到服务可用</h2>
+      <figure class="diagram">
+        <figcaption>Unity 启动顺序</figcaption>
+        <ol class="diagram-flow">
+          <li><strong>场景 Awake</strong><span>启动组件读配置</span></li>
+          <li><strong>校验清单</strong><span>确认类型和依赖</span></li>
+          <li><strong>Builder</strong><span>创建、登记、注入</span></li>
+          <li><strong>Initialize</strong><span>服务初始化完成</span></li>
+        </ol>
+      </figure>
+      <ol class="steps trace">
+        <li><strong>ArchitectureBootstrap.Awake()</strong><p>调用 <code>StartArchitecture()</code>。启动器的默认执行顺序是 <code>-1000</code>。同一个启动器在同一会话中最多尝试一次。</p></li>
+        <li><strong>ArchitectureConfig.Build()</strong><p>将配置里的类型名和接口绑定转换为 <code>ArchitectureManifest</code>，调用 <code>Validate()</code> 生成装配计划。</p></li>
+        <li><strong>ArchitectureBuilder.Build(manifest)</strong><p>创建架构，创建并注册所有 Model 和 Service，再注入 <code>[Inject]</code> 声明的依赖。</p></li>
+        <li><strong>Architecture.Initialize(...)</strong><p>按计划执行初始化。Builder 返回后，启动组件保存架构实例，并在 Play 模式下用 <code>DontDestroyOnLoad</code> 保留它所在的根对象。</p></li>
+      </ol>
+      <p>依赖在初始化阶段已经注入。需要在自己的 Service 初始化时使用其他服务，可以通过 <code>[Inject]</code> 声明依赖；如果还要求对方先完成初始化，再用 <code>[InitializeAfter]</code> 指定顺序。</p>
+    </section>
+    <section>
+      <h2>切场景、重进 Play 和启动失败</h2>
+      <details>
+        <summary>切场景时框架会怎样？</summary>
+        <p>成功启动的根对象会跨场景保留。后续场景出现重复启动器时，组件会记录警告，并在 Play 模式下销毁自身组件。原启动器销毁时，会清理它创建的架构。</p>
+      </details>
+      <details>
+        <summary>关闭 Scene Reload 后还能启动吗？</summary>
+        <p>新会话开始时，<code>ResetSession()</code> 更新会话标记并清理上次的架构。<code>EnsureStarted()</code> 在场景加载后检查已启用的启动器，为未执行 <code>Awake()</code> 的情况补一次启动检查。退出 Play 时，编辑器回调也会清理架构。</p>
+      </details>
+      <details>
+        <summary>启动失败时查哪里？</summary>
+        <p>先看 Unity Console。启动器挂在子节点上会抛出异常；Config 为空会记错误并结束；配置中的类型、接口绑定或依赖验证出错时，可以从启动失败日志里的原始异常定位。</p>
+      </details>
+    </section>
+    <section>
+      <h2>相关条目</h2>
+      <ul>
+        <li><a href="unity-config.html">架构配置</a></li>
+        <li><a href="core-composition.html">装配与生命周期</a></li>
+      </ul>
+    </section>
+  </article>
+</main>
+</body>
+</html>

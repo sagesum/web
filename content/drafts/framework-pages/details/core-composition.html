@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>装配与生命周期 · CatAndFishFramework</title>
+<link rel="stylesheet" href="detail.css">
+</head>
+<body>
+<main>
+  <header>
+    <a href="../framework-layers-preview.html#architecture">← 返回框架结构图</a>
+    <h1>装配与生命周期</h1>
+    <p>从声明类型到框架可用，中间发生了什么？</p>
+  </header>
+  <article class="topic">
+    <section>
+      <h2>相关类型与职责</h2>
+      <p>ArchitectureManifest 声明和验证装配内容。ArchitectureBuilder 执行计划。Architecture 管理运行与销毁。</p>
+    </section>
+    <section>
+      <h2>怎么用</h2>
+      <p>通过纯 C# 构建架构，也可以让 Unity 启动器用配置生成同样的清单。</p>
+      <pre><code>var manifest = new ArchitectureManifest()
+    .AddModel&lt;PlayerInventory&gt;()
+    .AddService&lt;ShopService&gt;();
+
+// 验证通过后才交给 Builder。
+manifest.Validate();
+var architecture = ArchitectureBuilder.Build(manifest);</code></pre>
+    </section>
+    <section>
+      <h2>调用链</h2>
+      <figure class="diagram">
+        <figcaption>一份清单怎样变成可用的框架</figcaption>
+        <ol class="diagram-flow">
+          <li><strong>Manifest</strong><span>声明类型与绑定</span></li>
+          <li><strong>Validate</strong><span>生成计划</span></li>
+          <li><strong>Build</strong><span>创建、注册、注入</span></li>
+          <li><strong>Initialize</strong><span>按顺序初始化</span></li>
+        </ol>
+      </figure>
+      <ol class="call-chain">
+        <li>Validate() 检查声明和依赖，生成装配计划。</li>
+        <li>Build() 创建并注册所有实例，再执行 <a href="core-injection.html">[Inject] 依赖注入</a>。</li>
+        <li>Architecture 根据计划初始化。销毁时按已初始化记录清理对象。</li>
+      </ol>
+    </section>
+    <section>
+      <h2>使用边界</h2>
+      <p>修改已验证的清单会使计划失效，需要重新验证。[Inject] 声明要用的实例，[InitializeAfter] 声明初始化顺序。</p>
+    </section>
+    <section>
+      <h2>相关条目</h2>
+      <ul>
+        <li><a href="core-modules.html">引入功能模块</a></li>
+        <li><a href="core-architecture.html">Architecture</a></li>
+      </ul>
+    </section>
+  </article>
+</main>
+</body>
+</html>

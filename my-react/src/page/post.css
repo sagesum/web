@@ -5,7 +5,8 @@
  */
 
 #root > h2,
-#root > p {
+#root > p,
+#root > article.post-body {
     box-sizing: border-box;
     width: 100%;
     max-width: 760px;
@@ -22,49 +23,675 @@
     color: var(--text-h);
 }
 
+/* 顶层 <p> 现在只剩「文章不存在」一句在用。
+ * 正文已经换成 article.post-body，由下面那段接管。 */
 #root > p {
     margin-block: 0 72px;
     color: var(--text);
     font-size: 17px;
     line-height: 1.9;
-
-    /* 关键：正文用 \n 分段，普通 <p> 会把换行压成空格，
-       pre-wrap 才能让 \n 真正换行，同时长行仍然自动折行 */
-    white-space: pre-wrap;
     overflow-wrap: break-word;
 }
 
-/* 删除按钮
- *
- * 直接让 <button> 当 #root 的子元素，不包 div：
- * home.css 里的 `#root > div:not(.resume-page)` 会把任何顶层 div 当成首页容器
- * （padding: 90px + flex:1 + 垂直居中），只要包一层，详情页布局立刻崩。
- */
-#root > button.post-delete {
-    box-sizing: border-box;
-    align-self: center;
+/* ==========================================================================
+   正文（Markdown 渲染结果）
 
-    /* 正文 p 自带 72px 下边距，这里往上拉 40px，实际视觉间距是 32px */
-    margin-block: -40px 32px;
-    padding: 9px 22px;
+   元素结构由 marked 生成，这里只负责排版。所有选择器都挂在 .post-body
+   下面，不再用 `#root > p` 那种按位置定位的写法 —— 正文内部层级不可预测。
+   ========================================================================== */
+
+#root > article.post-body {
+    margin-block: 0 72px;
+    color: var(--text);
+    font-size: 17px;
+    line-height: 1.9;
+    overflow-wrap: break-word;
+}
+
+/* 首尾元素不额外撑开间距，否则正文上下会平白多出一段空白 */
+.post-body > :first-child {
+    margin-block-start: 0;
+}
+
+.post-body > :last-child {
+    margin-block-end: 0;
+}
+
+.post-body p {
+    margin-block: 0 1.35em;
+}
+
+.post-body h2,
+.post-body h3,
+.post-body h4 {
+    color: var(--text-h);
+    line-height: 1.4;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+}
+
+.post-body h2 {
+    margin-block: 2em 0.75em;
+    font-size: 1.42em;
+}
+
+.post-body h3 {
+    margin-block: 1.8em 0.6em;
+    font-size: 1.18em;
+}
+
+.post-body h4 {
+    margin-block: 1.6em 0.5em;
+    font-size: 1.04em;
+}
+
+/* 标题里常直接写 `code`，按 1em 算会把行高撑歪 */
+.post-body h2 code,
+.post-body h3 code,
+.post-body h4 code {
+    font-size: 0.92em;
+}
+
+.post-body ul,
+.post-body ol {
+    margin-block: 0 1.35em;
+    padding-inline-start: 1.45em;
+}
+
+.post-body li {
+    margin-block: 0.4em;
+}
+
+/* 嵌套列表紧贴父项，不然一层列表能拉出半屏 */
+.post-body li > ul,
+.post-body li > ol {
+    margin-block: 0.4em 0;
+}
+
+.post-body li::marker {
+    color: var(--brand);
+}
+
+.post-body blockquote {
+    margin: 1.7em 0;
+    padding: 0.15em 0 0.15em 18px;
+    border-inline-start: 2px solid var(--border-strong);
+    color: var(--text);
+    opacity: 0.9;
+}
+
+.post-body blockquote > :last-child {
+    margin-block-end: 0;
+}
+
+.post-body a {
+    color: var(--brand-strong);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--border-strong);
+    transition: text-decoration-color 0.2s ease;
+}
+
+.post-body a:hover {
+    text-decoration-color: var(--brand);
+}
+
+.post-body hr {
+    height: 1px;
+    margin-block: 2.4em;
+    border: 0;
+    background: var(--border);
+}
+
+/* 标题锚点定位
+ *
+ * 点页内链接滚过来时，目标标题会正好停在屏幕最上沿 —— 被顶栏和
+ * 粘住的工具条盖掉一半。scroll-margin-top 就是给"锚点对齐"留的余量，
+ * 只影响 scrollIntoView / #hash 跳转，不影响正常排版。 */
+.post-body :is(h2, h3, h4) {
+    scroll-margin-top: calc(var(--header-h, 60px) + 72px);
+}
+
+/* ---------- 正文里的原生 HTML 元素 ----------
+ *
+ * 读者可以在 Markdown 里直接写这些标签（见 util/markdown.ts 的白名单：
+ * details / mark / kbd / abbr / div / span 都在，只有 style 和 script 被拦）。
+ * 浏览器默认样式是浅色年代留下的，深色主题下 mark 是刺眼黄底、details
+ * 是个灰色三角，所以统一在这里接管。 */
+
+.post-body details {
+    margin-block: 1.7em;
+    padding: 0 18px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card-bg);
+}
+
+.post-body details[open] {
+    padding-block-end: 2px;
+}
+
+.post-body summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-block: 13px;
+
+    color: var(--text-h);
+    font-weight: 600;
+    cursor: pointer;
+
+    /* 去掉浏览器自带的三角，换成下面那个能跟着展开状态转的箭头 */
+    list-style: none;
+}
+
+.post-body summary::-webkit-details-marker {
+    display: none;
+}
+
+.post-body summary::before {
+    content: "▸";
+    flex: 0 0 auto;
+    font-size: 12px;
+    color: var(--brand);
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.post-body details[open] > summary::before {
+    transform: rotate(90deg);
+}
+
+.post-body summary:hover {
+    color: var(--brand-strong);
+}
+
+/* 折叠内容不能贴到边框上，也不能和 summary 粘在一起 */
+.post-body details > :not(summary) {
+    margin-block-start: 0;
+}
+
+.post-body details > :last-child {
+    margin-block-end: 14px;
+}
+
+/* 默认是亮黄底 + 黑字，在白底勉强能看，在深色主题里像贴了张便利贴 */
+.post-body mark {
+    padding: 0.1em 0.34em;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--accent) 26%, transparent);
+    color: var(--text-h);
+}
+
+.post-body kbd {
+    display: inline-block;
+    padding: 0.12em 0.42em;
+    border: 1px solid var(--border-strong);
+    border-block-end-width: 2px;
+    border-radius: 5px;
+    background: var(--code-bg);
+
+    font-family: var(--mono);
+    font-size: 0.82em;
+    line-height: 1.4;
+    color: var(--text-h);
+    white-space: nowrap;
+}
+
+.post-body abbr[title] {
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+    cursor: help;
+}
+
+.post-body img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-block: 1.7em;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+/* 行内代码
+ *
+ * `:not(pre) >` 是为了排除代码块内部的 code ——
+ * 否则代码块里每个标识符都会被套上边框和底色。 */
+.post-body :not(pre) > code {
+    padding: 0.14em 0.4em;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--code-bg);
+
+    font-family: var(--mono);
+    font-size: 0.86em;
+    color: var(--brand-strong);
+    overflow-wrap: anywhere;
+}
+
+/* 代码块：figure 包一层，figcaption 当语言角标 */
+.post-body .code-block {
+    margin: 1.7em 0;
+    border: 1px solid var(--code-block-border);
+    border-radius: 10px;
+    background: var(--code-block-bg);
+    overflow: hidden;
+}
+
+.post-body .code-block figcaption {
+    padding: 7px 14px;
+    border-block-end: 1px solid var(--code-block-border);
+    background: var(--code-block-head);
+
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    /* 用品牌色而不是正文色：11px + 大字号间距在深底上很容易糊成一片，
+       染上一点青色才能一眼认出"这是语言标识" */
+    color: var(--accent);
+    opacity: 0.92;
+}
+
+.post-body .code-block pre {
+    margin: 0;
+    padding: 16px 18px;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: transparent;
+}
+
+.post-body .code-block code {
+    display: block;
+    padding: 0;
+    background: transparent;
+    font-family: var(--mono);
+    font-size: 13.5px;
+    line-height: 1.72;
+    color: var(--code-block-text);
+    white-space: inherit;
+    tab-size: 4;
+}
+
+/* 细一点的横向滚动条，系统默认那条在深色底上很扎眼 */
+.post-body .code-block pre::-webkit-scrollbar {
+    height: 8px;
+}
+
+.post-body .code-block pre::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.post-body .code-block pre::-webkit-scrollbar-thumb {
+    border-radius: 4px;
+    background: var(--scroll-thumb);
+}
+
+/* 表格：占满正文宽度，列宽按内容比例分配
+ *
+ * 不用 `display: block` + `overflow-x: auto` 那套「宽表格横向滚动」的写法：
+ * 一旦把 table 改成 block，它的盒宽还在，但内部单元格只按内容宽度排，
+ * 剩余空间全部空着，看起来就像表格只排了左边一小截。
+ * 这里宁可让长内容换行，也不牺牲整块的可读性。 */
+.post-body table {
+    width: 100%;
+    margin-block: 1.7em;
+    border-collapse: collapse;
+    font-size: 0.92em;
+}
+
+.post-body th,
+.post-body td {
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    text-align: left;
+    overflow-wrap: break-word;
+}
+
+.post-body th {
+    background: var(--brand-weak);
+    color: var(--text-h);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   highlight.js 的 token 配色
+
+   刻意不引入 highlight.js 自带的主题 css：它是一套写死的单主题配色，
+   跟本站的双主题切换会直接打架。这里只把 token 类型映射到
+   theme.css 里那组 --code-token-* 变量，换肤自动跟随。
+   -------------------------------------------------------------------------- */
+
+.post-body .code-block .hljs-comment,
+.post-body .code-block .hljs-quote {
+    color: var(--code-token-comment);
+    font-style: italic;
+}
+
+.post-body .code-block .hljs-keyword,
+.post-body .code-block .hljs-selector-tag,
+.post-body .code-block .hljs-literal,
+.post-body .code-block .hljs-doctag {
+    color: var(--code-token-keyword);
+}
+
+.post-body .code-block .hljs-string,
+.post-body .code-block .hljs-regexp,
+.post-body .code-block .hljs-addition {
+    color: var(--code-token-string);
+}
+
+.post-body .code-block .hljs-number,
+.post-body .code-block .hljs-symbol,
+.post-body .code-block .hljs-bullet,
+.post-body .code-block .hljs-link {
+    color: var(--code-token-number);
+}
+
+.post-body .code-block .hljs-title,
+.post-body .code-block .hljs-section {
+    color: var(--code-token-function);
+}
+
+.post-body .code-block .hljs-type,
+.post-body .code-block .hljs-built_in,
+.post-body .code-block .hljs-title.class_ {
+    color: var(--code-token-type);
+}
+
+.post-body .code-block .hljs-attr,
+.post-body .code-block .hljs-attribute,
+.post-body .code-block .hljs-variable,
+.post-body .code-block .hljs-template-variable,
+.post-body .code-block .hljs-property {
+    color: var(--code-token-attr);
+}
+
+.post-body .code-block .hljs-meta,
+.post-body .code-block .hljs-punctuation,
+.post-body .code-block .hljs-operator {
+    color: var(--code-token-punct);
+}
+
+.post-body .code-block .hljs-deletion {
+    color: var(--danger);
+}
+
+.post-body .code-block .hljs-emphasis {
+    font-style: italic;
+}
+
+.post-body .code-block .hljs-strong {
+    font-weight: 700;
+}
+
+/* 元信息行：发布时间 / 浏览 / 点赞
+ *
+ * 必须写成 #root > p.post-detail-meta 才盖得住上面那条正文样式：
+ * 不加类的话这行字会被撑成 17px / 行高 1.9，pre-wrap 还会把 HTML 里的
+ * 换行和缩进原样显示出来。
+ */
+#root > p.post-detail-meta {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+
+    margin-block: 0 26px;
+    white-space: normal;
+
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.4;
+    letter-spacing: 0.04em;
+    color: var(--text);
+}
+
+#root > p.post-detail-meta > .post-detail-date {
+    opacity: 0.8;
+}
+
+#root > p.post-detail-meta > .post-detail-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    opacity: 0.8;
+    font-variant-numeric: tabular-nums;
+}
+
+#root > p.post-detail-meta .post-detail-icon {
+    flex: 0 0 auto;
+    width: 13px;
+    height: 13px;
+}
+
+/* 点赞按钮靠右，成为这一行唯一的可交互元素 */
+#root > p.post-detail-meta > .post-like {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-inline-start: auto;
+    padding: 5px 13px;
 
     border: 1px solid var(--border);
     border-radius: 999px;
     background: transparent;
-    color: #dc2626;
+
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+
+    transition:
+        color 0.2s ease,
+        border-color 0.2s ease,
+        background-color 0.2s ease,
+        box-shadow 0.24s ease,
+        transform 0.12s ease;
+
+    -webkit-tap-highlight-color: transparent;
+}
+
+#root > p.post-detail-meta > .post-like:hover:not(:disabled) {
+    color: var(--like);
+    border-color: var(--like);
+    background: var(--like-weak);
+    box-shadow: 0 0 16px var(--like-weak);
+}
+
+#root > p.post-detail-meta > .post-like:active:not(:disabled) {
+    transform: scale(0.94);
+}
+
+/* 已经赞过：常亮 + 不可再点 */
+#root > p.post-detail-meta > .post-like.is-liked {
+    color: var(--like);
+    border-color: var(--like);
+    background: var(--like-weak);
+    cursor: default;
+}
+
+/* 顶部工具条（返回 + 删除）
+ *
+ * 用 nav 当容器，不用 div：home.css 的 `#root > div:not(.resume-page)`
+ * 会把任何顶层 div 当成首页容器，包一层布局就崩。
+ *
+ * 不设 max-width: 760px —— 那是正文列的宽度。返回按钮属于"页面级"导航，
+ * 应该贴页面左边缘（和列表页卡片左边缘对齐），而不是缩到中间的正文列里去。
+ *
+ * 长文章往下翻时它要一直跟着，所以 sticky 在顶栏下沿：
+ * top 不能用 0（会被顶栏盖住），用 --header-h —— header.tsx 用 ResizeObserver
+ * 实测后写进 :root，断点切换、字体加载都能跟着变。
+ */
+#root > nav.post-toolbar {
+    box-sizing: border-box;
+    width: 100%;
+
+    position: sticky;
+    top: var(--header-h, 60px);
+    z-index: 90; /* 低于 .header 的 99，滚动时不会盖住顶栏 */
+
+    margin: 32px 0 0;
+    /* 上下不对称：底部多留 4px，让被遮罩拦腰截断的正文离边缘远一点，
+       否则滚动时正好切在半行字上，看着像一条亮线 */
+    padding: 8px var(--gutter) 14px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: left;
+
+    /* 粘住后正文会从底下穿过去，垫一层毛玻璃挡住。
+       用半透明 + blur 而不是纯色：底色和页面一致，未滚动时几乎看不出边界；
+       纯色 --bg 会盖掉背景的网格和星点，形成一条突兀的横带 */
+    background: color-mix(in srgb, var(--bg) 62%, transparent);
+    backdrop-filter: blur(10px) saturate(130%);
+}
+
+/* 不支持 backdrop-filter 时退回纯色，至少保证文字清楚 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    #root > nav.post-toolbar {
+        background: var(--bg);
+    }
+}
+
+/* h2 本来有 56px 上边距，叠上工具条会松到 96px，压回 18px；
+   "文章不存在"那行 p 本来没有上边距，贴太紧，补一点 */
+#root > nav.post-toolbar + h2 {
+    margin-block-start: 18px;
+}
+
+#root > nav.post-toolbar + p {
+    margin-block-start: 24px;
+}
+
+.post-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+
+    padding: 7px 16px 7px 13px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: transparent;
+
+    color: var(--text);
+    font-family: inherit;
     font-size: 14px;
     cursor: pointer;
-    transition: background 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+
+    transition:
+        color 0.2s ease,
+        border-color 0.2s ease,
+        background-color 0.2s ease,
+        transform 0.12s ease;
+
+    -webkit-tap-highlight-color: transparent;
 }
 
-#root > button.post-delete:hover:not(:disabled) {
-    border-color: #dc2626;
-    background: rgba(220, 38, 38, 0.08);
+.post-back:hover {
+    color: var(--brand-strong);
+    border-color: var(--brand);
+    background: var(--brand-weak);
 }
 
-#root > button.post-delete:disabled {
-    opacity: 0.5;
+/* 按下时箭头往左再走一点，方向感更明确 */
+.post-back:active {
+    transform: scale(0.96);
+}
+
+.post-back-arrow {
+    display: inline-block;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.post-back:hover .post-back-arrow {
+    transform: translateX(-3px);
+}
+
+/* 删除按钮
+ *
+ * 从"正文下方单独一行红字"挪到工具条右侧。两个原因：
+ * 1. 危险操作夹在正文末尾，很容易被当成文章内容的一部分；
+ * 2. 顶部左"离开"右"危险操作"，是后台/编辑器类界面的通行布局。
+ *
+ * 颜色一律走 var(--danger)，深浅两套主题自动跟随，不再需要
+ * prefers-color-scheme 分支去单独调红。
+ */
+/* 工具条右侧按钮组：编辑 + 删除 */
+.post-toolbar-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* 编辑和删除共用一套形状，只有颜色不同（一个中性、一个危险） */
+.post-toolbar :is(.post-delete, .post-edit) {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+
+    padding: 7px 16px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: transparent;
+
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    cursor: pointer;
+
+    transition:
+        color 0.2s ease,
+        border-color 0.2s ease,
+        background-color 0.2s ease,
+        box-shadow 0.24s ease,
+        transform 0.12s ease;
+
+    -webkit-tap-highlight-color: transparent;
+}
+
+.post-toolbar .post-delete {
+    color: var(--danger);
+}
+
+.post-toolbar .post-edit:hover {
+    color: var(--brand-strong);
+    border-color: var(--brand);
+    background: var(--brand-weak);
+}
+
+.post-toolbar .post-chat-link {
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.post-toolbar .post-edit:active {
+    transform: scale(0.96);
+}
+
+.post-toolbar .post-delete:hover:not(:disabled) {
+    border-color: var(--danger);
+    background: var(--danger-weak);
+    box-shadow: 0 0 18px var(--danger-weak);
+}
+
+.post-toolbar .post-delete:active:not(:disabled) {
+    transform: scale(0.96);
+}
+
+.post-toolbar .post-delete:disabled {
+    opacity: 0.45;
     cursor: not-allowed;
+}
+
+/* 图标跟着文字一起变色，不用单独写 color */
+.post-delete-icon {
+    flex: 0 0 auto;
+    width: 15px;
+    height: 15px;
 }
 
 /* 删除失败提示
@@ -76,10 +703,22 @@
     font-size: 14px;
     line-height: 1.6;
     text-align: center;
-    color: #dc2626;
+    color: var(--danger);
 }
 
 @media (max-width: 768px) {
+    /* 16 + 上 8 的 padding = 原来 24px 的观感 */
+    #root > nav.post-toolbar {
+        margin-block-start: 16px;
+        gap: 8px;
+    }
+
+    .post-back,
+    .post-toolbar .post-delete {
+        padding: 7px 13px;
+        font-size: 13px;
+    }
+
     #root > h2 {
         margin-block: 32px 14px;
         font-size: 24px;
@@ -91,23 +730,262 @@
         line-height: 1.8;
     }
 
-    #root > button.post-delete {
-        margin-block: -28px 24px;   /* 移动端正文下边距只有 48px，跟着收 */
+    #root > article.post-body {
+        margin-block-end: 48px;
+        font-size: 16px;
+        line-height: 1.82;
+    }
+
+    .post-body h2 {
+        font-size: 1.3em;
+    }
+
+    .post-body h3 {
+        font-size: 1.12em;
+    }
+
+    /* 窄屏借用半个页面内边距，给每行留出更多空间。 */
+    .post-body .code-block {
+        margin-inline: calc(var(--gutter) * -0.5);
+        border-radius: 8px;
+    }
+
+    .post-body .code-block pre {
+        padding: 13px 14px;
+    }
+
+    .post-body .code-block code {
+        font-size: 12.5px;
+        line-height: 1.68;
+    }
+
+    #root > p.post-detail-meta {
+        gap: 12px;
+        margin-block-end: 20px;
+        font-size: 11.5px;
     }
 }
 
-@media (prefers-color-scheme: dark) {
-    /* 暗色背景上 #dc2626 对比度不够，换成更亮的红 */
-    #root > button.post-delete {
-        color: #f87171;
+/* ==========================================================================
+   正文可用的效果类（fx-*）
+
+   这一组是给写文章的人用的，不是渲染器产物。在 Markdown 里直接写：
+
+     <div class="fx-note">这是提示</div>
+     <div class="fx-warn">这是警告</div>
+     <div class="fx-card">一张卡片</div>
+     <div class="fx-grid"><div class="fx-card">左</div><div class="fx-card">右</div></div>
+     <ol class="fx-steps"><li>第一步</li><li>第二步</li></ol>
+     <div class="fx-reveal">滚动到这里才淡入</div>
+
+   为什么不用 <style> 标签写：markdown.ts 的 FORBID_TAGS 里禁了它。
+   文章内嵌样式表会作用到整页，一处写错整个站变形，代价太大。
+   所以能力放在这里预定义，正文只管引用类名。
+   ========================================================================== */
+
+/* 三种提示框只差颜色，共用一套骨架 */
+.post-body .fx-note,
+.post-body .fx-warn,
+.post-body .fx-tip {
+    margin-block: 1.7em;
+    padding: 14px 18px;
+
+    border: 1px solid var(--border);
+    border-inline-start: 3px solid var(--accent);
+    border-radius: 10px;
+
+    /* color-mix 而不是写死的 rgba：深浅两套主题共用一条规则，
+       不用为每种颜色再补一个 [data-theme="dark"] 分支 */
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+    font-size: 0.96em;
+    line-height: 1.8;
+}
+
+.post-body .fx-warn {
+    border-inline-start-color: var(--danger);
+    background: color-mix(in srgb, var(--danger) 9%, transparent);
+}
+
+/* tip 用紫色而不是 --accent：theme.css 里 --accent 就等于 --brand，
+   两者同色的话 fx-note 和 fx-tip 摆在页面上完全分不出来。
+   --brand-2 是主题里另一支强调色，深浅两套都定义了。 */
+.post-body .fx-tip {
+    border-inline-start-color: var(--brand-2);
+    background: color-mix(in srgb, var(--brand-2) 10%, transparent);
+}
+
+/* 提示框里最后一项不能带下边距，否则底部会多出一截空白 */
+.post-body :is(.fx-note, .fx-warn, .fx-tip, .fx-card) > :last-child {
+    margin-block-end: 0;
+}
+
+.post-body .fx-card {
+    margin-block: 1.7em;
+    padding: 18px 20px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--card-bg);
+}
+
+/* 自动列数：容器够宽就并排，窄了自己掉成一行，不用写媒体查询 */
+.post-body .fx-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    margin-block: 1.7em;
+}
+
+/* 网格里的卡片不再各带一份上下边距，否则格子之间会被撑开 */
+.post-body .fx-grid > * {
+    margin-block: 0;
+}
+
+/* 步骤条：用 counter 自己画序号，
+   比 <ol> 默认的 "1." 更贴深色主题，也能对齐多行文字 */
+.post-body .fx-steps {
+    counter-reset: fx-step;
+    margin-block: 1.7em;
+    padding-inline-start: 0;
+    list-style: none;
+}
+
+.post-body .fx-steps > li {
+    position: relative;
+    margin-block: 0 0.9em;
+    padding-inline-start: 38px;
+    counter-increment: fx-step;
+}
+
+.post-body .fx-steps > li::before {
+    content: counter(fx-step);
+    position: absolute;
+    left: 0;
+    top: 0.24em;
+
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+
+    background: var(--brand-weak);
+    color: var(--brand-strong);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+/* ---------- 指向独立页面的入口 ----------
+ *
+ * 正文里写 <p><a class="post-page-link" href="/xxx.html" target="_blank">。
+ * public/ 下的静态页不经过 React 路由，target 让它走新标签；就算漏写，
+ * post.tsx 里的 ROUTE_SEGMENTS 也会把不认识的路径交还给浏览器。
+ */
+
+.post-body .post-page-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    margin-block: 6px;
+    padding: 11px 20px;
+    border: 1px solid var(--brand);
+    border-radius: 999px;
+
+    background: var(--brand-weak);
+    color: var(--brand-strong);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: none;
+
+    transition:
+        background 0.18s,
+        transform 0.18s,
+        box-shadow 0.18s;
+}
+
+.post-body .post-page-link:hover {
+    background: color-mix(in srgb, var(--brand) 24%, transparent);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px -8px var(--brand);
+}
+
+/* ---------- 动画 ---------- */
+
+@keyframes fx-rise {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
     }
 
-    #root > button.post-delete:hover:not(:disabled) {
-        border-color: #f87171;
-        background: rgba(248, 113, 113, 0.1);
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* 滚动进场
+ *
+ * 不能只写一条 animation：页面一加载它就跑完了，等读者滚到中段
+ * 时动画早就结束，等于没有。所以初始状态藏起来，由 PostBody 里的
+ * IntersectionObserver 在元素进入视口时补上 .is-visible。 */
+.post-body .fx-reveal {
+    opacity: 0;
+    transform: translateY(14px);
+    transition:
+        opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.post-body .fx-reveal.is-visible {
+    opacity: 1;
+    transform: none;
+}
+
+@keyframes fx-drift {
+
+    0%,
+    100% {
+        transform: translateY(0);
     }
 
-    #root > p.post-error {
-        color: #f87171;
+    50% {
+        transform: translateY(-6px);
+    }
+}
+
+.post-body .fx-float {
+    animation: fx-drift 4.5s ease-in-out infinite;
+}
+
+@keyframes fx-breathe {
+
+    0%,
+    100% {
+        box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand) 40%, transparent);
+    }
+
+    50% {
+        box-shadow: 0 0 22px 2px color-mix(in srgb, var(--brand) 26%, transparent);
+    }
+}
+
+.post-body .fx-glow {
+    animation: fx-breathe 3.4s ease-in-out infinite;
+}
+
+/* 系统开了「减少动态效果」就全部停掉。
+   这不是锦上添花：前庭功能敏感的人看到持续位移会真的头晕。 */
+@media (prefers-reduced-motion: reduce) {
+    .post-body .fx-reveal {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+
+    .post-body .fx-float,
+    .post-body .fx-glow {
+        animation: none;
     }
 }

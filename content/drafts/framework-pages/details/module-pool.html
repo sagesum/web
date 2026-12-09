@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>对象池 · CatAndFishFramework</title>
+<link rel="stylesheet" href="detail.css">
+</head>
+<body>
+<main>
+  <header>
+    <a href="../framework-modules-preview.html#pool">← 返回功能模块</a>
+    <h1>对象池</h1>
+    <p>高频创建的物体可以取出、复用和归还。</p>
+  </header>
+  <article class="topic">
+    <section>
+      <h2>相关类型与职责</h2>
+      <p>GameObjectPoolService 管理命名的 GameObject 池，并依赖 IResourceService。ObjectPoolService 管理按类型区分的 C# 对象池。</p>
+    </section>
+    <section>
+      <h2>怎么用</h2>
+      <p>在发射时从 GameObject 池取得子弹，命中或超时归还。普通对象可以直接使用对应类型的池。</p>
+      <pre><code>var pools = architecture.GetService&lt;IGameObjectPoolService&gt;();
+var bullet = await pools.SpawnAsync("Bullet", "BattleBullets");
+// 命中或超时后归还。
+pools.Despawn(bullet);
+
+var objects = architecture.GetService&lt;IObjectPoolService&gt;();
+var dataPool = objects.GetOrCreateObjectPool&lt;BattleData&gt;();
+var data = dataPool.Get();
+// 使用完后归还。BattleData 是业务类型。
+dataPool.Release(data);</code></pre>
+    </section>
+    <section>
+      <h2>调用链</h2>
+      <figure class="diagram">
+        <figcaption>对象如何回到原池</figcaption>
+        <ol class="diagram-flow">
+          <li><strong>SpawnAsync / Get</strong><span>从池取对象</span></li>
+          <li><strong>业务使用</strong><span>例如发射子弹</span></li>
+          <li><strong>Despawn / Release</strong><span>归还空闲区供下次复用</span></li>
+        </ol>
+      </figure>
+      <ol class="call-chain">
+        <li>SpawnAsync() 找到或创建命名池，并等待资源准备完成。</li>
+        <li>池优先取空闲对象，数量不足时才从 Prefab 创建实例。</li>
+        <li>Despawn() 找到原池并归还对象。C# 对象直接通过对应池的 Get() 和 Release() 借还。</li>
+      </ol>
+    </section>
+    <section>
+      <h2>使用边界</h2>
+      <p>关闭 GameObject 池时，空闲对象先清理，已借出的对象在归还时继续清理。</p>
+    </section>
+  </article>
+</main>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[Inject] 依赖注入 · CatAndFishFramework</title>
+<link rel="stylesheet" href="detail.css">
+</head>
+<body>
+<main>
+  <header>
+    <a href="../framework-layers-preview.html#architecture">← 返回框架结构图</a>
+    <h1>[Inject] 依赖注入</h1>
+    <p>Service 怎样拿到 Architecture 里已经登记的 Model 或其他 Service？</p>
+  </header>
+  <article class="topic">
+    <section>
+      <h2>谁来给成员赋值</h2>
+      <p><code>[Inject]</code> 标记要填充的字段或属性。<code>DependencyInjector</code> 读取成员的类型，找到匹配的对象并赋值。<code>ArchitectureBuilder</code> 在所有对象登记完成后执行注入。</p>
+    </section>
+    <section>
+      <h2>怎么用</h2>
+      <p>例如钱包服务需要读取玩家金币。将 <code>WalletService</code> 和 <code>PlayerInventory</code> 都登记到架构配置，就可以在 <code>WalletService</code> 中通过标记取得共享库存。</p>
+      <pre><code>using CatAndFish.Core;
+
+public sealed class WalletService : BaseService
+{
+    // 按 PlayerInventory 类型找到已登记的 Model，并给字段赋值。
+    [Inject] private PlayerInventory _inventory;
+
+    public bool HasEnoughGold(int amount)
+    {
+        return _inventory.Gold.Value &gt;= amount;
+    }
+}</code></pre>
+    </section>
+    <section>
+      <h2>从标记到赋值</h2>
+      <figure class="diagram">
+        <figcaption>实例先登记，再按类型注入</figcaption>
+        <ol class="diagram-flow">
+          <li><strong>扫描 [Inject]</strong><span>记录字段需要的类型</span></li>
+          <li><strong>创建并注册</strong><span>准备依赖对象</span></li>
+          <li><strong>Apply</strong><span>把同一个实例写入字段</span></li>
+          <li><strong>OnInit</strong><span>读取已注入的引用</span></li>
+        </ol>
+      </figure>
+      <ol class="call-chain">
+        <li>验证清单时，框架检查 <code>WalletService</code> 的注入成员，记录它需要 <code>PlayerInventory</code>。</li>
+        <li>Builder 创建并注册实例，随后调用 <code>DependencyInjector.Apply()</code>，把登记的 <code>PlayerInventory</code> 实例写入 <code>_inventory</code>。</li>
+        <li>注入完成后再统一初始化，<code>BaseService.OnInit()</code> 中已经可以读取注入的引用。若还要求另一个服务先完成初始化，可另外标记 <code>[InitializeAfter(typeof(OtherService))]</code>。</li>
+      </ol>
+    </section>
+    <section>
+      <h2>可注入的位置</h2>
+      <ul>
+        <li><code>private</code> 实例字段和有 setter 的实例属性都可以标记。<code>static</code>、<code>readonly</code> 字段和只读属性会在扫描时被拒绝。</li>
+        <li>字段声明为服务接口时，框架按已解析的接口绑定取得实现。若有多个候选，可以在配置中指定实现。</li>
+        <li><code>UIView</code> 通过 UI 服务首次打开时，会在 <code>OnCreate()</code> 前注入。普通 <code>MonoBehaviour</code> 可以通过 <code>Architecture.Instance</code> 获取依赖。</li>
+      </ul>
+    </section>
+    <section>
+      <h2>相关条目</h2>
+      <ul>
+        <li><a href="core-composition.html">装配与生命周期</a></li>
+        <li><a href="presentation-input.html">表现层调用服务</a></li>
+      </ul>
+    </section>
+  </article>
+</main>
+</body>
+</html>

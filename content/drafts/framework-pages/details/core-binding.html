@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>响应式状态 · CatAndFishFramework</title>
+<link rel="stylesheet" href="detail.css">
+</head>
+<body>
+<main>
+  <header>
+    <a href="../framework-layers-preview.html#architecture">← 返回框架结构图</a>
+    <h1>响应式状态</h1>
+    <p>怎样修改状态并触发界面更新？</p>
+  </header>
+  <article class="topic">
+    <section>
+      <h2>相关类型与职责</h2>
+      <p>Bindable&lt;T&gt; 管理单个值。BindableList 和 BindableDictionary 提供集合操作及集合变化通知。</p>
+    </section>
+    <section>
+      <h2>怎么用</h2>
+      <p>先订阅，再按数据类型选择写入方式。数值用 Update，引用集合内部修改用 Mutate。</p>
+      <pre><code>var gold = new Bindable&lt;int&gt;(20);
+using var sub = gold.Subscribe(RefreshGold, emitCurrent: true);
+// Update 计算新值并通过 Value 写回。
+gold.Update(value =&gt; value - 5);
+
+var items = new Bindable&lt;List&lt;int&gt;&gt;(new List&lt;int&gt;());
+// 原地修改引用集合，操作结束后通知一次。
+items.Mutate(list =&gt; list.Add(1001));</code></pre>
+    </section>
+    <section>
+      <h2>调用链</h2>
+      <figure class="diagram">
+        <figcaption>一次金币变化如何刷新界面</figcaption>
+        <ol class="diagram-flow">
+          <li><strong>Update</strong><span>计算并写入新值</span></li>
+          <li><strong>Bindable</strong><span>比较旧值和新值</span></li>
+          <li><strong>订阅者</strong><span>变化时收到新值</span></li>
+        </ol>
+      </figure>
+      <ol class="call-chain">
+        <li>Update() 调用委托得到新值，再通过 Value 赋值。比较器判断值是否改变。</li>
+        <li>Mutate() 在当前引用上执行修改，默认通知订阅者。</li>
+        <li>订阅可以选择立即接收当前值，或者附加条件筛选通知。</li>
+      </ol>
+    </section>
+    <section>
+      <h2>使用边界</h2>
+      <p>直接修改 items.Value 内部的 List 内容会绕过通知。需要批量恢复时，可先 SetValueWithoutNotify()，再主动 ForceNotify()。</p>
+    </section>
+    <section>
+      <h2>相关条目</h2>
+      <ul>
+        <li><a href="core-model.html">Model</a></li>
+        <li><a href="presentation-output.html">表现层接收通知</a></li>
+      </ul>
+    </section>
+  </article>
+</main>
+</body>
+</html>

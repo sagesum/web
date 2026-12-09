@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model · CatAndFishFramework</title>
+<link rel="stylesheet" href="detail.css">
+</head>
+<body>
+<main>
+  <header>
+    <a href="../framework-layers-preview.html#architecture">← 返回框架结构图</a>
+    <h1>Model</h1>
+    <p>游戏共享状态放在哪里？</p>
+  </header>
+  <article class="topic">
+    <section>
+      <h2>相关类型与职责</h2>
+      <p>IModel 标记可登记的数据对象。Bindable 可让特定字段发出变化通知。</p>
+    </section>
+    <section>
+      <h2>怎么用</h2>
+      <p>用 Model 保存库存，Service 更新库存，界面按需订阅。</p>
+      <pre><code>public sealed class PlayerInventory : IModel
+{
+    // 状态初始值由业务决定。
+    public Bindable&lt;int&gt; Gold { get; } = new(20);
+}
+
+// 通过已完成装配的 architecture 获取共享实例。
+// var inventory = architecture.GetModel&lt;PlayerInventory&gt;();</code></pre>
+    </section>
+    <section>
+      <h2>调用链</h2>
+      <figure class="diagram">
+        <figcaption>同一份数据怎样被读取和修改</figcaption>
+        <ol class="diagram-flow">
+          <li><strong>ShopService</strong><span>校验并更新库存</span></li>
+          <li><strong>PlayerInventory</strong><span>保存共享状态</span></li>
+          <li><strong>BagView</strong><span>读取当前库存并显示</span></li>
+        </ol>
+      </figure>
+      <ol class="call-chain">
+        <li>清单登记 IModel 类型，Builder 创建并放进架构。</li>
+        <li>Service 通过 [Inject] 或 GetModel&lt;T&gt;() 拿到这份对象。</li>
+        <li>通过同一架构读取时，调用者访问同一份运行时状态。</li>
+      </ol>
+    </section>
+    <section>
+      <h2>使用边界</h2>
+      <p>成员要能通知变化，需要通过 Bindable 的写入或变更 API。普通字段可用作无需订阅的数据。</p>
+    </section>
+    <section>
+      <h2>相关条目</h2>
+      <ul>
+        <li><a href="core-binding.html">响应式状态</a></li>
+        <li><a href="core-service.html">Service</a></li>
+      </ul>
+    </section>
+  </article>
+</main>
+</body>
+</html>

@@ -4,6 +4,7 @@ node_modules/
 coverage/
 .idea/
 run/
+.local-models/
 logs/
 .DS_Store
 .vscode

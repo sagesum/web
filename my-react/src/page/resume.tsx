@@ -12,15 +12,8 @@ export function Resume() {
                     <span>📞 19845454009</span>
                     <span>📧 2468274332@qq.com</span>
                     <span>👨 男｜22岁｜现居哈尔滨</span>
-                </div>z
-            </div>
-
-            <section className="resume-block">
-                <h2>求职意向</h2>
-                <div className="block-content">
-                    <p>意向岗位：Unity客户端开发｜求职类型：校招</p>
                 </div>
-            </section>
+            </div>
 
             <section className="resume-block">
                 <h2>教育经历</h2>
@@ -94,12 +87,12 @@ export function Resume() {
                         <div className="content-row">
                             <div className="item-head">自研框架｜独立开发</div>
                             <ul>
-                                <li>设计并实现了一套基于 IoC 架构的轻量级游戏框架，解决模块强耦合、UI 数据刷新混乱、资源生命周期管理失控等问题。</li>
-                                <li>设计 Model/System/Utility/Presentation 四层架构，通过 IoC 容器统一管理模块生命周期，新增功能仅需实现接口并注册，符合开闭原则。</li>
-                                <li>基于 BindableProperty&lt;T&gt; 实现数据与 UI 双向绑定，UI 订阅数据变更自动刷新，彻底摆脱手动轮询。</li>
-                                <li>设计 ResourceScope 作用域容器，将资源加载与释放绑定到具体场景或页面生命周期。在实现过程中处理了不同类型资源（原生资产与预制体实例）的差异化释放问题。</li>
-                                <li>配套开发资源依赖编辑器、PoolKit 运行时调试器、UIKit 配置编辑器等可视化工具。</li>
-                                <li>开源地址：<a href="https://github.com/sagesum/CatAndFishFramework.git" target="_blank" rel="noreferrer">https://github.com/sagesum/CatAndFishFramework.git</a></li>
+                                <li>基于 IoC 容器设计并实现 Unity 游戏框架，统一注册 Model 与 Service。通过清单校验依赖、按依赖顺序初始化，并用 [Inject] 为业务模块注入所需服务。</li>
+                                <li>实现自动响应式属性、可观察列表与字典，让 UI 订阅数据变更并在视图关闭时清理订阅，减少业务代码中的手动刷新。</li>
+                                <li>封装 Addressables 资源服务与 GameObject 对象池，区分资源句柄释放和实例归还。对象池关闭时延迟清理仍在使用的实例，待归还后再释放资源。</li>
+                                <li>独立实现多人联机模块，支持 TCP 和 Steam 传输、Host 与独立服务器模式，以及房间准入、断线重连、RPC 和状态同步。通过 Unity 批处理验证了入房、重连和消息收发等流程。</li>
+                                <li>开发 Model 数据查看器、对象池诊断、UI 运行时诊断与存档查看器，在 Unity 编辑器内检查运行状态。</li>
+                                <li>开源地址：<a href="https://github.com/sagesum/CatAndFishFramework" target="_blank" rel="noreferrer">https://github.com/sagesum/CatAndFishFramework</a></li>
                             </ul>
                         </div>
                     </div>

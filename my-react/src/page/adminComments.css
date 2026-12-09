@@ -1,0 +1,43 @@
+.admin-comments {
+    width: min(100%, 740px);
+    margin-inline: auto;
+    padding: 2rem var(--gutter);
+}
+
+.admin-comments-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: .75rem;
+}
+
+.admin-comments-heading h2 { margin: 0; }
+.admin-comments-heading button { padding: .4rem .8rem; }
+
+.admin-comments-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.admin-comments-list > li {
+    padding-block: 1rem;
+    border-top: 1px solid var(--border);
+    overflow-wrap: anywhere;
+}
+
+.admin-comments-list a { color: var(--brand-strong); }
+
+.admin-comments-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem .8rem;
+    margin: .4rem 0;
+    font-size: .8rem;
+}
+
+.admin-comments-body {
+    margin: 0;
+    white-space: pre-wrap;
+}

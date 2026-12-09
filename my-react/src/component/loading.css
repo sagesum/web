@@ -1,0 +1,205 @@
+/* 加载态：旋转环 + 骨架屏
+ *
+ * 骨架的淡入都带 0.12s 延迟（animation-delay），这是故意的：
+ * 接口通常几十毫秒就回来，如果没有延迟，骨架会闪一下就消失，
+ * 比不显示更难看。120ms 之内返回的内容，用户看不到任何骨架。
+ */
+
+/* ==========================================================================
+   旋转环
+   ========================================================================== */
+
+.spinner {
+    display: inline-block;
+    box-sizing: border-box;
+
+    border: 2px solid var(--skeleton-shine);
+    border-top-color: var(--brand);
+    border-radius: 50%;
+
+    animation: spinner-rotate 0.72s linear infinite;
+    vertical-align: -2px;
+}
+
+@keyframes spinner-rotate {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* ==========================================================================
+   一行提示（翻页中）
+   ========================================================================== */
+
+#root > section.loading-state {
+    box-sizing: border-box;
+    width: 100%;
+    margin-block: 0 40px;
+    padding-inline: var(--gutter);
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    color: var(--text);
+}
+
+/* ==========================================================================
+   骨架线：一条会扫过的渐变，科技感的"数据加载中"
+   ========================================================================== */
+
+.skeleton-line {
+    display: block;
+    height: 14px;
+    border-radius: 4px;
+
+    background: linear-gradient(
+        90deg,
+        var(--skeleton) 25%,
+        var(--skeleton-shine) 50%,
+        var(--skeleton) 75%
+    );
+    background-size: 300% 100%;
+
+    animation: skeleton-sweep 1.3s ease-in-out infinite;
+}
+
+@keyframes skeleton-sweep {
+    from {
+        background-position: 200% 0;
+    }
+
+    to {
+        background-position: -200% 0;
+    }
+}
+
+@keyframes skeleton-fade-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+/* ==========================================================================
+   博客列表骨架
+   ========================================================================== */
+
+#root > ul.blog-skeleton {
+    flex: 1;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: 52px var(--gutter);
+    list-style: none;
+
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    align-content: start;
+
+    animation: skeleton-fade-in 0.3s ease 0.12s both;
+}
+
+/* 骨架卡片不做错峰入场（pageTransition.css 给 li 加了 card-enter），
+   整体一起淡入更干净 */
+#root > ul.blog-skeleton > li {
+    animation: none;
+}
+
+.skeleton-card {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    padding: 22px 26px;
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--card-bg);
+}
+
+/* 高度跟着真实卡片走：标题 18px 字号 + 元信息行，
+   骨架和内容切换时高度差越小，跳得越不明显 */
+.skeleton-card-title {
+    width: 62%;
+    height: 22px;
+}
+
+.skeleton-card-sub {
+    width: 34%;
+    height: 12px;
+}
+
+/* ==========================================================================
+   文章详情骨架
+   ========================================================================== */
+
+#root > section.post-skeleton {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 760px;
+    margin: 24px auto 72px;
+    padding-inline: var(--gutter);
+
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    text-align: left;
+
+    animation: skeleton-fade-in 0.3s ease 0.12s both;
+}
+
+.skeleton-post-title {
+    width: 72%;
+    height: 30px;
+    margin-bottom: 12px;
+}
+
+.skeleton-post-short {
+    width: 58%;
+}
+
+/* ==========================================================================
+   移动端
+   ========================================================================== */
+
+@media (max-width: 768px) {
+    #root > ul.blog-skeleton {
+        padding: 28px var(--gutter);
+    }
+
+    .skeleton-card {
+        padding: 16px 18px;
+    }
+
+    #root > section.post-skeleton {
+        margin-block: 20px 48px;
+    }
+
+    .skeleton-post-title {
+        height: 24px;
+    }
+}
+
+/* 用户系统里开了"减少动态效果"就不扫光，只留静态色块 */
+@media (prefers-reduced-motion: reduce) {
+    .skeleton-line {
+        animation: none;
+    }
+
+    .spinner {
+        animation-duration: 1.6s;
+    }
+
+    #root > ul.blog-skeleton,
+    #root > section.post-skeleton {
+        animation: none;
+    }
+}

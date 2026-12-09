@@ -2,6 +2,12 @@
  *
  * <footer> 没有 className，但它正好是 #root 的直接子元素，
  * 用 #root > footer 定位即可，不需要改 JSX。
+ *
+ * 字体、字号、底色由 theme.css 的 `html #root > footer` 统一给（等宽小字，
+ * 终端状态行的观感），这里只管两行的排布，不重复声明字体，避免写了不生效。
+ *
+ * 两行都用 max-width: var(--container) 收在内容列宽里，
+ * 大屏上不会把字甩到屏幕最边上。
  */
 
 #root > footer {
@@ -11,17 +17,47 @@
 
     padding: 22px var(--gutter);
     border-top: 1px solid var(--border);
-    background: var(--surface);
 
-    color: var(--text);
-    font-size: 14px;
-    letter-spacing: 0.02em;
-    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+#root > footer > .footer-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+
+    width: 100%;
+    max-width: var(--container);
+    margin-inline: auto;
+}
+
+/* 签名：和首页名句同样的气质，压低亮度，不抢第一眼 */
+#root > footer > .footer-row > .footer-motto {
+    letter-spacing: 0.06em;
+    opacity: 0.62;
+}
+
+/* 技术栈：比上一行再小一号、再淡一档，形成二级信息 */
+#root > footer > .footer-row.footer-meta {
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    opacity: 0.55;
 }
 
 @media (max-width: 768px) {
     #root > footer {
         padding: 18px var(--gutter);
-        font-size: 13px;
+        gap: 6px;
+    }
+
+    /* 窄屏左右排不下，改成上下堆叠并居中 */
+    #root > footer > .footer-row {
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        text-align: center;
     }
 }

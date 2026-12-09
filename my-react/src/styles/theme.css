@@ -1,57 +1,579 @@
-/* 全站设计令牌 + 基础样式
+/* 双主题 + 科技感外壳
  *
- * 位置：在 index.css 之后引入（见 main.tsx）。
- * 作用：把原本三套打架的配色收成一套 ——
- *   index.css 的紫色 accent、header.css 的 #3474e6、resume.css 的 #2563eb
- * 统一走 --brand。深色模式沿用 index.css 已有的 prefers-color-scheme 机制。
+ * 切换方式：<html data-theme="dark|light">，由 main.tsx 首屏写入、ThemeToggle 改写。
+ * 默认深色（没存过偏好时就是深色）。
+ *
+ * 所有颜色只在这个文件里定义，页面 CSS 一律 var()，所以换肤不碰任何页面文件。
+ * theme.css 先于页面 CSS 引入，需要覆盖页面规则时，选择器统一加 html 前缀提一级。
  */
 
+/* ==========================================================================
+   深色（默认）
+   ========================================================================== */
+
 :root {
-  /* 品牌色 */
-  --brand: #2563eb;
-  --brand-strong: #1d4ed8;
-  --brand-weak: rgba(37, 99, 235, 0.12);
+  color-scheme: dark;
 
-  /* 面与卡 */
-  --card-bg: #ffffff;
-  --surface: #f8fafc;
+  /* ---- 画布 ---- */
+  --bg: #060a11;
+  --surface: #0a1220;
+  --card-bg: rgba(12, 20, 34, 0.72);
 
-  /* 圆角 */
-  --radius-lg: 14px;
-  --radius: 10px;
-  --radius-sm: 6px;
+  /* ---- 文字 ---- */
+  --text: #8ea3bd;
+  --text-h: #e8f4ff;
 
-  /* 阴影 */
-  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
-  --shadow-md: 0 10px 30px rgba(16, 24, 40, 0.09);
+  /* ---- 描边 ---- */
+  --border: rgba(56, 189, 248, 0.16);
+  --border-strong: rgba(56, 189, 248, 0.42);
+  --edge: rgba(56, 189, 248, 0.12);
 
-  /* 布局 */
+  /* ---- 品牌：青 → 紫 ---- */
+  --brand: #22d3ee;
+  --brand-strong: #67e8f9;
+  --brand-weak: rgba(34, 211, 238, 0.14);
+  --brand-2: #a78bfa;
+  --glow: 0 0 24px rgba(34, 211, 238, 0.35);
+
+  /* ---- 兼容 index.css 里的旧变量名 ---- */
+  --accent: var(--brand);
+  --accent-bg: var(--brand-weak);
+  --accent-border: var(--border-strong);
+  --social-bg: rgba(34, 211, 238, 0.06);
+  --code-bg: rgba(34, 211, 238, 0.08);
+
+  /* ---- Markdown 代码块 ----
+   * 不用 highlight.js 自带的主题文件：它是一套写死的单主题配色，
+   * 换肤时整块代码会突然和页面脱节。这里只定义 token 语义色，
+   * 由 post.css 的 .hljs-* 规则消费，深浅两套各给一组值。 */
+  --code-block-bg: #0a1422;
+  --code-block-border: rgba(56, 189, 248, 0.16);
+  --code-block-head: rgba(56, 189, 248, 0.05);
+
+  /* 代码正文色故意不用 --text-h（近白）：底色和 token 一样亮，
+     关键字、类型、属性全是"亮色"，肉眼分不出层次。
+     压到灰蓝，把亮度让给 token。 */
+  --code-block-text: #c3d0e0;
+
+  /* token 之间必须拉出色相跨度，只调明度不行 —— 深色底上
+     三种不同亮度的蓝看起来是同一个颜色。这里是粉/绿/橙/蓝/青绿/紫 */
+  --code-token-comment: #66798f;
+  --code-token-keyword: #ff7ba9;
+  --code-token-string: #a3e6b8;
+  --code-token-number: #f7c56b;
+  --code-token-function: #7cc4ff;
+  --code-token-type: #4fd6c8;
+  --code-token-attr: #b8a6ff;
+  --code-token-punct: #7f92a8;
+
+  /* ---- 功能色 ---- */
+  --danger: #f87171;
+  --danger-weak: rgba(248, 113, 113, 0.1);
+
+  /* 点赞：粉红，故意和品牌青拉开，避免和"已选中"混淆 */
+  --like: #f472b6;
+  --like-weak: rgba(244, 114, 182, 0.12);
+
+  /* ---- 阴影全部是发光 ---- */
+  --shadow-sm: 0 4px 20px rgba(0, 0, 0, 0.55);
+  --shadow-md:
+    0 0 0 1px rgba(34, 211, 238, 0.26), 0 0 28px rgba(34, 211, 238, 0.16),
+    0 10px 34px rgba(0, 0, 0, 0.6);
+
+  /* ---- 装饰（两套主题共用规则，只换值） ---- */
+  --header-bg: rgba(6, 10, 17, 0.78);
+  --footer-bg: rgba(6, 10, 17, 0.85);
+
+  /* 顶栏导航：容器底色 / 选中态底色 / 容器内凹阴影 */
+  --nav-bg: rgba(10, 18, 32, 0.62);
+  --nav-active: rgba(34, 211, 238, 0.16);
+  --nav-inset: rgba(0, 0, 0, 0.45);
+
+  /* 加载骨架：底色 / 扫光高亮 */
+  --skeleton: rgba(56, 189, 248, 0.09);
+  --skeleton-shine: rgba(56, 189, 248, 0.2);
+
+  --grid-line: rgba(56, 189, 248, 0.07);
+  --halo-a: rgba(34, 211, 238, 0.17);
+  --halo-b: rgba(167, 139, 250, 0.13);
+
+  /* 星尘点阵：两个色相错开，远看才是"散"的 */
+  --star: rgba(200, 232, 255, 0.68);
+  --star-2: rgba(167, 139, 250, 0.46);
+
+  /* 缓慢下移的扫描线 */
+  --scan-line: rgba(34, 211, 238, 0.4);
+  --scan: rgba(34, 211, 238, 0.75);
+  --title-glow: rgba(34, 211, 238, 0.18);
+  --hero-grad: linear-gradient(115deg, #e8f4ff 8%, #67e8f9 52%, #a78bfa 96%);
+  --scroll-track: #060a11;
+  --scroll-thumb: rgba(34, 211, 238, 0.28);
+  --scroll-thumb-hover: rgba(34, 211, 238, 0.48);
+
+  /* ---- 圆角与布局：两套主题保持一致 ---- */
+  --radius-lg: 10px;
+  --radius: 8px;
+  --radius-sm: 4px;
   --container: 960px;
   --gutter: 40px;
+
+  /* 顶栏实际高度，由 header.tsx 用 ResizeObserver 实时写入覆盖。
+     这里只是兜底值：sticky 定位要靠它避开顶栏，测不到时才用这个 */
+  --header-h: 60px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --brand: #60a5fa;
-    --brand-strong: #93c5fd;
-    --brand-weak: rgba(96, 165, 250, 0.16);
+/* ==========================================================================
+   浅色：冷白底 + 同一个青色品牌，去掉荧光换成柔和阴影
+   ========================================================================== */
 
-    --card-bg: #1b1d24;
-    --surface: #1f2028;
+:root[data-theme="light"] {
+  color-scheme: light;
 
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
-    --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --bg: #eef3fa;
+  --surface: #ffffff;
+  --card-bg: rgba(255, 255, 255, 0.88);
+
+  --text: #56677f;
+  --text-h: #0b1a2b;
+
+  --border: rgba(13, 74, 138, 0.15);
+  --border-strong: rgba(13, 74, 138, 0.4);
+  --edge: rgba(13, 74, 138, 0.1);
+
+  --brand: #0891b2;
+  --brand-strong: #0e7490;
+  --brand-weak: rgba(8, 145, 178, 0.12);
+  --brand-2: #7c3aed;
+  --glow: 0 0 18px rgba(8, 145, 178, 0.22);
+
+  --social-bg: rgba(8, 145, 178, 0.06);
+  --code-bg: rgba(8, 145, 178, 0.08);
+
+  /* 浅色主题的代码块：冷白底 + 深色字，不用深底块硬闯白页面 */
+  --code-block-bg: #f4f8fd;
+  --code-block-border: rgba(13, 74, 138, 0.16);
+  --code-block-head: rgba(13, 74, 138, 0.045);
+
+  --code-block-text: #23324a;
+
+  --code-token-comment: #8496ac;
+  --code-token-keyword: #b91c8a;
+  --code-token-string: #0f7b4f;
+  --code-token-number: #a85b00;
+  --code-token-function: #0b4fa8;
+  --code-token-type: #0d7a6e;
+  --code-token-attr: #6d28d9;
+  --code-token-punct: #64748b;
+
+  --danger: #dc2626;
+  --danger-weak: rgba(220, 38, 38, 0.08);
+
+  --like: #db2777;
+  --like-weak: rgba(219, 39, 119, 0.1);
+
+  --shadow-sm: 0 2px 10px rgba(13, 42, 80, 0.06);
+  --shadow-md:
+    0 0 0 1px rgba(8, 145, 178, 0.22), 0 10px 26px rgba(13, 42, 80, 0.1);
+
+  --header-bg: rgba(255, 255, 255, 0.82);
+  --footer-bg: rgba(238, 243, 250, 0.9);
+
+  --nav-bg: rgba(255, 255, 255, 0.72);
+  --nav-active: rgba(8, 145, 178, 0.13);
+  --nav-inset: rgba(13, 42, 80, 0.08);
+
+  --skeleton: rgba(13, 74, 138, 0.07);
+  --skeleton-shine: rgba(13, 74, 138, 0.14);
+
+  --grid-line: rgba(13, 74, 138, 0.05);
+  --halo-a: rgba(8, 145, 178, 0.1);
+  --halo-b: rgba(124, 58, 237, 0.07);
+
+  --star: rgba(13, 74, 138, 0.13);
+  --star-2: rgba(13, 74, 138, 0.08);
+
+  --scan-line: rgba(8, 145, 178, 0.22);
+  --scan: rgba(8, 145, 178, 0.35);
+  --title-glow: rgba(8, 145, 178, 0.14);
+  --hero-grad: linear-gradient(115deg, #0b1a2b 6%, #0891b2 52%, #7c3aed 96%);
+  --scroll-track: #e6ecf5;
+  --scroll-thumb: rgba(8, 145, 178, 0.3);
+  --scroll-thumb-hover: rgba(8, 145, 178, 0.5);
+}
+
+/* ==========================================================================
+   背景：三层错开绘制，顺序就是从下往上
+
+   1. html::before —— 两团柔光，18s 缓慢呼吸
+   2. body::before —— 细网格，铺上半屏后淡出
+   3. body::after  —— 星尘点阵，越往下越稀
+
+   三者都是 position: fixed + z-index: -1：不参与布局，滚动时不用重排，
+   也不会影响任何 #root > xxx 的页面选择器。
+   ========================================================================== */
+
+:root {
+  background: var(--bg);
+}
+
+/* 柔光：制造"光源在正上方"的错觉。
+ * 只动 opacity（0.55 ↔ 1），走合成层，不触发重绘。
+ * 18s 一个来回，慢到不会让人意识到它在动，但屏幕不至于死板。 */
+html::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+
+  background:
+    radial-gradient(900px 520px at 50% -12%, var(--halo-a), transparent 70%),
+    radial-gradient(760px 420px at 88% 108%, var(--halo-b), transparent 72%);
+
+  animation: aura-breathe 18s ease-in-out infinite alternate;
+}
+
+@keyframes aura-breathe {
+  from {
+    opacity: 0.72;
+  }
+
+  to {
+    opacity: 1;
   }
 }
 
-/* 正文里的链接默认走品牌色；各区块自己的规则优先级更高，会覆盖它 */
+/* 网格：铺上半屏，往下淡出，避免整页都是格子显得吵 */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 52px 52px;
+  -webkit-mask-image: radial-gradient(
+    ellipse 105% 96% at 50% 0%,
+    #000 34%,
+    transparent 92%
+  );
+  mask-image: radial-gradient(
+    ellipse 105% 96% at 50% 0%,
+    #000 34%,
+    transparent 92%
+  );
+}
+
+/* 星尘：三层不同密度的点阵，尺寸都用质数（227 / 149 / 383），
+ * 互不整除，叠在一起才不像规则棋盘。
+ * 纯 CSS 实现，不用图片、不用 canvas、不占 JS。 */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+
+  background-image:
+    radial-gradient(circle, var(--star) 1px, transparent 1.6px),
+    radial-gradient(circle, var(--star-2) 1px, transparent 1.6px),
+    radial-gradient(circle, var(--star-2) 1.4px, transparent 2px);
+  background-size:
+    227px 227px,
+    149px 149px,
+    383px 383px;
+  background-position:
+    0 0,
+    73px 91px,
+    151px 37px;
+
+  /* 越往下越稀：正文是透明的，星点会透过来，底部只留一成左右 */
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 62%,
+    rgba(0, 0, 0, 0.12) 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 62%,
+    rgba(0, 0, 0, 0.12) 100%
+  );
+}
+
+/* 扫描线：一条极淡的横线，18s 从视口顶部扫到底部
+ * 在背景层（z-index: -1），不会盖住任何文字。
+ * 一直循环会让某些人觉得晃眼，所以透明度压到 0.5，靠"若有若无"取胜。 */
+#root::after {
+  content: "";
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: -1;
+
+  height: 1px;
+  pointer-events: none;
+  opacity: 0.5;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--scan-line) 50%,
+    transparent
+  );
+
+  animation: scan-sweep 18s linear infinite;
+}
+
+@keyframes scan-sweep {
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(100vh);
+  }
+}
+
+/* 左右两条边界线，像 HUD 边框 */
+html #root {
+  border-inline: 1px solid var(--edge);
+}
+
+/* ==========================================================================
+   顶栏
+   ========================================================================== */
+
+html .header {
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+}
+
+/* 底边一条发光扫描线 */
+html .header::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--scan) 50%,
+    transparent
+  );
+  pointer-events: none;
+}
+
+/* 站名前的发光小方块 */
+html .header h1::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 10px;
+  border-radius: 2px;
+  background: var(--brand);
+  box-shadow: 0 0 12px var(--brand);
+  vertical-align: 2px;
+}
+
+/* 导航按钮：悬停和选中都带一层文字光晕（几何形状交给 header.css，这里只补发光） */
+html .nav-link:hover,
+html .nav-link.is-active {
+  color: var(--brand-strong);
+  text-shadow: 0 0 14px var(--title-glow);
+}
+
+/* ==========================================================================
+   标题
+   ========================================================================== */
+
+/* 首页主标题：青紫渐变字。
+   用 @supports 兜底 —— 不支持 background-clip: text 时会退成透明字直接看不见。 */
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  html #root > div:not(.resume-page) > h2 {
+    background: var(--hero-grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+}
+
+/* 详情页标题：一点点外发光就够 */
+html #root > h2 {
+  color: var(--text-h);
+  text-shadow: 0 0 30px var(--title-glow);
+}
+
+html .name-title h1 {
+  color: var(--text-h);
+  text-shadow: 0 0 34px var(--title-glow);
+}
+
+/* ==========================================================================
+   简历名片
+   ========================================================================== */
+
+html .resume-header {
+  background:
+    linear-gradient(180deg, var(--halo-a), transparent 62%), var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ==========================================================================
+   页脚：等宽小字，像终端状态行
+   ========================================================================== */
+
+html #root > footer {
+  background: var(--footer-bg);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--text);
+  opacity: 0.9;
+}
+
+/* ==========================================================================
+   登录页（form 没有 className，用 :not([class]) 排除编辑器的 .editor）
+   ========================================================================== */
+
+#root > form:not([class]) {
+  flex: 1;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 380px;
+  margin: 0 auto;
+  padding: 96px var(--gutter) 72px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  text-align: left;
+}
+
+#root > form:not([class]) label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--text);
+}
+
+#root > form:not([class]) input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 11px 14px;
+
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text-h);
+
+  font-family: inherit;
+  font-size: 15px;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+#root > form:not([class]) input:focus {
+  border-color: var(--brand);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--brand-weak);
+}
+
+#root > form:not([class]) button {
+  margin-top: 6px;
+  padding: 11px 22px;
+
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: linear-gradient(120deg, var(--brand), var(--brand-2));
+  color: #041016;
+
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+
+  box-shadow: var(--glow);
+  transition:
+    box-shadow 0.2s ease,
+    transform 0.2s ease,
+    opacity 0.2s ease;
+}
+
+#root > form:not([class]) button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 0 30px var(--brand-weak);
+}
+
+#root > form:not([class]) button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* ==========================================================================
+   功能色
+   文章页的删除按钮和错误提示已经在 post.css 里直接走 var(--danger)，
+   这里只剩列表页的错误提示需要接管（blog.css 里硬编码了 #dc2626）
+   ========================================================================== */
+
+html .blog-error {
+  color: var(--danger);
+}
+
+/* 主按钮是青底，白字对比度不够，改深色字 */
+html .editor button {
+  color: #041016;
+}
+
+/* ==========================================================================
+   滚动条
+   ========================================================================== */
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--scroll-track);
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid var(--scroll-track);
+  border-radius: 999px;
+  background: var(--scroll-thumb);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb-hover);
+}
+
+/* ==========================================================================
+   基础交互
+   ========================================================================== */
+
 a {
   color: var(--brand);
   text-decoration: none;
   transition: color 0.15s ease;
 }
 
-/* 键盘操作才显示焦点环，鼠标点击不显示 —— 可访问性的基本要求 */
 :focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
@@ -65,5 +587,33 @@ a {
 @media (max-width: 768px) {
   :root {
     --gutter: 20px;
+  }
+
+  body::before {
+    background-size: 34px 34px;
+  }
+
+  /* 小屏上点阵太密会显得脏，放大间距 */
+  body::after {
+    background-size:
+      233px 233px,
+      157px 157px,
+      389px 389px;
+  }
+
+  #root > form:not([class]) {
+    padding: 56px var(--gutter) 48px;
+  }
+}
+
+/* 系统开了"减少动态效果"就停掉呼吸光和扫描线，背景保持静态 */
+@media (prefers-reduced-motion: reduce) {
+  html::before {
+    animation: none;
+    opacity: 0.8;
+  }
+
+  #root::after {
+    display: none;
   }
 }

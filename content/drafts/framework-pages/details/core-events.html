@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>事件 · CatAndFishFramework</title>
+<link rel="stylesheet" href="detail.css">
+</head>
+<body>
+<main>
+  <header>
+    <a href="../framework-layers-preview.html#architecture">← 返回框架结构图</a>
+    <h1>事件</h1>
+    <p>如何让其他功能知道某件事已经发生？</p>
+  </header>
+  <article class="topic">
+    <section>
+      <h2>相关类型与职责</h2>
+      <p>IEvent 定义消息类型。Architecture 按类型维护事件通道。IEventSubscription 提供取消订阅入口。</p>
+    </section>
+    <section>
+      <h2>怎么用</h2>
+      <p>例如购买成功后发布一次事件，监听者可以播放音效或更新提示。</p>
+      <pre><code>// PurchaseCompleted 是实现 IEvent 的业务事件类型。
+var subscription = architecture.Subscribe&lt;PurchaseCompleted&gt;(ShowHint);
+architecture.Publish(new PurchaseCompleted(itemId));
+// 接收方结束使用时取消订阅。
+subscription.Dispose();</code></pre>
+    </section>
+    <section>
+      <h2>调用链</h2>
+      <h3>用特性登记接收方法</h3>
+      <p><code>[OnEvent(typeof(PurchaseCompleted))]</code> 表示发布 <code>PurchaseCompleted</code> 时调用这个方法。方法可以无参，也可以接收一个同类型的事件参数。</p>
+      <pre><code>public sealed class BagPresenter
+{
+    [OnEvent(typeof(PurchaseCompleted))]
+    private void RefreshBag()
+    {
+        // 这里只需要知道购买完成了，再从 Model 读取最新库存。
+    }
+}
+
+// 界面启用时绑定，关闭时释放这组订阅。
+var subscriptions = architecture.BindEventHandlers(presenter);
+// 关闭时调用 subscriptions.Dispose()。</code></pre>
+      <p>绑定时扫描特性并建立委托。之后每次发布仍直接调用委托，耗时主要取决于事件派发频率和回调中做的工作。</p>
+      <figure class="diagram">
+        <figcaption>事件如何到达接收方</figcaption>
+        <ol class="diagram-flow">
+          <li><strong>发布者</strong><span>Publish(value)</span></li>
+          <li><strong>Architecture</strong><span>查找该类型的通道</span></li>
+          <li><strong>订阅者</strong><span>执行回调</span></li>
+        </ol>
+      </figure>
+      <ol class="call-chain">
+        <li>Subscribe&lt;T&gt;() 创建或取得该事件类型的 EventChannel&lt;T&gt;。</li>
+        <li>Publish&lt;T&gt;() 找到同类型通道，在本次调用中通知订阅者。</li>
+        <li>订阅凭证释放时移除该回调。BaseService 和 UIView 也提供随生命周期清理的订阅入口。</li>
+      </ol>
+    </section>
+    <section>
+      <h2>使用边界</h2>
+      <p>事件表达已经发生的事。以后打开的界面需要当前数据时，应从 Model 读取。</p>
+    </section>
+    <section>
+      <h2>相关条目</h2>
+      <ul>
+        <li><a href="presentation-output.html">表现层接收通知</a></li>
+        <li><a href="core-architecture.html">Architecture</a></li>
+      </ul>
+    </section>
+  </article>
+</main>
+</body>
+</html>

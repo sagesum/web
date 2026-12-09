@@ -1,0 +1,105 @@
+/* 路由切换过渡
+ *
+ * 为什么不用外层 wrapper：
+ * 全站页面 CSS 都写的是 #root > xxx 这种直接子级选择器（home.css / blog.css /
+ * post.css / resume.css 都是），一旦在 Routes 外面套一个 div，这些规则会
+ * 全部失效，布局直接塌。所以这里不套壳，改为直接在"页面根元素"上加动画。
+ *
+ * 动画为什么会重播：
+ * App.tsx 里给 <Routes> 加了 key={location.pathname}，路径一变整棵子树就
+ * 重新挂载，元素是新建的，CSS 动画随之从头播放。/blog/p1 → /blog/p2 这种
+ * 同组件不同参数的跳转同样生效，因为它也变了 pathname。
+ */
+
+/* 页面主体：淡入 + 从下方 14px 浮上来 */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 列表卡片：只做淡入 + 更小的位移，避免和父级动作叠得太夸张 */
+@keyframes card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* header / footer 是常驻的，不要跟着重播，否则每次切页顶栏都闪一下。
+   ul 单独处理（见下面卡片的错峰入场），这里排除。 */
+#root > *:not(header):not(footer):not(ul) {
+  animation: page-enter 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 卡片错峰：10 项以内依次入场，30ms 一档，最后一项 0.3s 起步。
+   用 backwards 而不是 both —— 延迟期间先停在"透明"状态，动画结束后
+   交还给元素自身样式，这样 hover 的 transform 不会被动画残留值压掉。 */
+#root > ul > li {
+  animation: card-enter 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+#root > ul > li:nth-child(1) {
+  animation-delay: 0.03s;
+}
+
+#root > ul > li:nth-child(2) {
+  animation-delay: 0.06s;
+}
+
+#root > ul > li:nth-child(3) {
+  animation-delay: 0.09s;
+}
+
+#root > ul > li:nth-child(4) {
+  animation-delay: 0.12s;
+}
+
+#root > ul > li:nth-child(5) {
+  animation-delay: 0.15s;
+}
+
+#root > ul > li:nth-child(6) {
+  animation-delay: 0.18s;
+}
+
+#root > ul > li:nth-child(7) {
+  animation-delay: 0.21s;
+}
+
+#root > ul > li:nth-child(8) {
+  animation-delay: 0.24s;
+}
+
+#root > ul > li:nth-child(9) {
+  animation-delay: 0.27s;
+}
+
+#root > ul > li:nth-child(10) {
+  animation-delay: 0.3s;
+}
+
+/* 系统开了"减少动态效果"就全部关掉，只保留淡入 */
+@media (prefers-reduced-motion: reduce) {
+  #root > *:not(header):not(footer):not(ul),
+  #root > ul > li {
+    animation: page-enter 0.18s ease;
+    animation-delay: 0s;
+  }
+
+  .nav-link {
+    animation: none;
+    transition: none;
+  }
+}

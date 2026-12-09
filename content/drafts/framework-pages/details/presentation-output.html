@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>状态变化 → 界面 · CatAndFishFramework</title>
+<link rel="stylesheet" href="detail.css">
+</head>
+<body>
+<main>
+  <header>
+    <a href="../framework-layers-preview.html#presentation">← 返回框架结构图</a>
+    <h1>状态变化 → 界面</h1>
+    <p>Model 变化后如何主动刷新视图？</p>
+  </header>
+  <article class="topic">
+    <section>
+      <h2>相关类型与职责</h2>
+      <p>Model 持有状态。Bindable 发出值变化，UIView 管理订阅生命周期。</p>
+    </section>
+    <section>
+      <h2>怎么用</h2>
+      <p>界面打开时订阅金币，并立刻用当前值填充文本。</p>
+      <pre><code>// 放在 UIView 子类中，inventory 由架构提供。
+protected override void OnOpen()
+{
+    Subscribe(inventory.Gold, RefreshGold, emitCurrent: true);
+}
+
+private void RefreshGold(int gold)
+{
+    goldText.text = gold.ToString();
+}</code></pre>
+    </section>
+    <section>
+      <h2>调用链</h2>
+      <figure class="diagram">
+        <figcaption>变化怎样回到界面</figcaption>
+        <ol class="diagram-flow">
+          <li><strong>Model</strong><span>金币被修改</span></li>
+          <li><strong>Bindable</strong><span>通知订阅者</span></li>
+          <li><strong>UIView</strong><span>刷新金币文本</span></li>
+        </ol>
+      </figure>
+      <ol class="call-chain">
+        <li>UIView.Subscribe() 建立对 Bindable 的订阅，并保留取消订阅凭证。</li>
+        <li>emitCurrent 为 true 时，注册时先执行一次 RefreshGold。</li>
+        <li>之后值发生变化时再次执行回调，UIView 关闭时清理本次打开期间的订阅。</li>
+      </ol>
+    </section>
+    <section>
+      <h2>使用边界</h2>
+      <p>跨功能的离散动作也可以发框架事件。界面需要显示当前值时，直接订阅对应数据。</p>
+    </section>
+    <section>
+      <h2>相关条目</h2>
+      <ul>
+        <li><a href="core-binding.html">响应式状态</a></li>
+        <li><a href="core-events.html">事件</a></li>
+      </ul>
+    </section>
+  </article>
+</main>
+</body>
+</html>

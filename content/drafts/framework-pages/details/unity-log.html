@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日志接入 · CatAndFishFramework</title>
+<link rel="stylesheet" href="detail.css">
+</head>
+<body>
+<main>
+  <header>
+    <a href="../framework-layers-preview.html#unity">← 返回框架结构图</a>
+    <h1>日志接入</h1>
+    <p>框架的日志如何出现在 Unity Console？</p>
+  </header>
+  <article class="topic">
+    <section>
+      <h2>相关类型与职责</h2>
+      <p>Log 提供级别方法和 Output 委托。UnityLogOutput 负责把输出接到 Unity 的 Debug。</p>
+    </section>
+    <section>
+      <h2>怎么用</h2>
+      <p>在需要排查的业务分支直接调用 Log，不需要从架构获取服务。</p>
+      <pre><code>using CatAndFish.Core.Logging;
+
+// 正常流程记录关键状态。
+Log.Info("菜单已打开");
+// 失败分支可以保留原始异常。
+// Log.Error("商店加载失败", error);</code></pre>
+    </section>
+    <section>
+      <h2>调用链</h2>
+      <figure class="diagram">
+        <figcaption>一条日志到达 Unity Console</figcaption>
+        <ol class="diagram-flow">
+          <li><strong>Log.Info</strong><span>附带消息级别</span></li>
+          <li><strong>Log.Output</strong><span>调用输出委托</span></li>
+          <li><strong>UnityLogOutput</strong><span>转发到 Unity Console</span></li>
+        </ol>
+      </figure>
+      <ol class="call-chain">
+        <li>Log.Info() 将级别和文本交给 Output。</li>
+        <li>Unity 接入层将不同级别转发给 Unity Console 对应的输出方法。</li>
+        <li>Log.Error() 可把异常信息并入日志文本。</li>
+      </ol>
+    </section>
+    <section>
+      <h2>使用边界</h2>
+      <p>记录 Log.Error() 后，调用方仍需按业务规则决定如何处理失败。</p>
+    </section>
+    <section>
+      <h2>相关条目</h2>
+      <ul>
+        <li><a href="unity-startup.html">场景启动</a></li>
+      </ul>
+    </section>
+  </article>
+</main>
+</body>
+</html>

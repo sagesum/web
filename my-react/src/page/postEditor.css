@@ -1,28 +1,76 @@
-/* 写文章页
+/* 写文章 / 改文章
  *
- * 这个页面用的是 className（不是位置选择器），
- * 因为它是新建的，加上 class 不会影响别的页面：
- * #root 下直接子元素只有 .editor 的 <form>，跟 blog 页的 <ul> 不冲突。
+ * 这个页面全程用 className，不靠位置选择器：
+ * #root 下直接子元素只有 <form class="editor">，跟别的页面不冲突。
  */
 
 .editor {
-    /* #root 是 flex column，这一条让表单把中间剩余高度吃掉，页脚才会始终在底部 */
+    /* #root 是 flex column，这一条让表单吃掉剩余高度，页脚才会贴底 */
     flex: 1;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
 
     width: 100%;
-    max-width: 760px;
+    max-width: 1180px;
     margin: 0 auto;
-    padding: 40px var(--gutter) 60px;
+    padding: 32px var(--gutter) 48px;
 
-    /* #root 是 text-align: center，输入区必须掰回左对齐 */
+    /* #root 是 text-align: center，编辑区必须掰回左对齐 */
     text-align: left;
 }
 
-/* 标题框和正文框共用一套外观，避免两边字体/边框不一致 */
+/* 加载中 / 读取失败时的纯文字状态，不撑开表单布局 */
+.editor-state {
+    display: block;
+    padding-block: 80px;
+    color: var(--text);
+    opacity: 0.75;
+    font-size: 15px;
+}
+
+/* ---------- 顶部条 ---------- */
+
+.editor-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 32px;
+}
+
+.editor-mode {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--text);
+    opacity: 0.8;
+}
+
+.editor-mode code {
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: var(--code-block-bg, var(--card-bg));
+    font-family: var(--mono);
+    font-size: 12px;
+    opacity: 0.9;
+}
+
+.editor-view {
+    font-size: 13px;
+    color: var(--brand-strong);
+    text-decoration: none;
+    border-bottom: 1px dashed currentColor;
+}
+
+.editor-view:hover {
+    color: var(--brand);
+}
+
+/* ---------- 输入区 ---------- */
+
 .editor-title,
 .editor-content {
     box-sizing: border-box;
@@ -34,7 +82,7 @@
     background: var(--card-bg);
     color: var(--text-h);
 
-    /* input / textarea 默认不继承父元素字体，不写这句会变成宋体，跟全站格格不入 */
+    /* input / textarea 默认不继承字体，不写这句会变宋体 */
     font-family: inherit;
 }
 
@@ -43,35 +91,100 @@
     font-weight: 600;
 }
 
+/* 两栏容器。默认单栏（只有编辑框），预览打开时变两栏 */
+.editor-panes {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: 1fr;
+    /* 让 grid 里的子项能收缩 —— 不写的话 textarea 的固有宽度会把容器顶破 */
+    min-width: 0;
+}
+
 .editor-content {
-    /* 和 .editor 一起把剩余高度撑开，窗口变高时文本框跟着变高 */
     flex: 1;
-    min-height: 320px;
+    min-height: 440px;
+    min-width: 0;
 
     font-size: 15px;
     line-height: 1.75;
+    font-family: var(--mono);   /* 写 Markdown 用等宽字，缩进和表格才对得齐 */
 
-    /* 只允许纵向拉伸：横向拉会撑破 max-width，把布局搞乱 */
+    /* 只允许纵向拉伸：横向拉会撑破 max-width */
     resize: vertical;
 }
 
-/* 占位文字压低存在感，别和真实输入内容混淆 */
 .editor-title::placeholder,
 .editor-content::placeholder {
     color: var(--text);
-    opacity: 0.45;
+    opacity: 0.4;
+    font-family: inherit;
 }
 
-/* 聚焦时边框换成品牌色，弱化原有的浏览器默认描边（全局 :focus-visible 已给键盘焦点环） */
 .editor-title:focus,
 .editor-content:focus {
     border-color: var(--brand);
     outline: none;
 }
 
-.editor button {
-    align-self: flex-end; /* 按钮靠右，表单是 column flex，这条只影响横向 */
-    padding: 10px 22px;
+/* 预览用的正文容器
+ *
+ * 挂 .post-body 是为了复用正文排版（标题、代码块、表格、引用全是同一套），
+ * 但 post.css 里 `#root > article.post-body` 那条管的是外边距和宽度，
+ * 这里不是 #root 直属，所以字体和行高要自己补一份。
+ */
+.editor-preview {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 440px;
+    max-height: 72vh;
+    overflow-y: auto;
+    padding: 16px 18px;
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card-bg);
+
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.85;
+    overflow-wrap: break-word;
+}
+
+/* ---------- 底部 ---------- */
+
+.editor-foot {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.editor-hint {
+    flex: 1;
+    min-width: 240px;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--text);
+    opacity: 0.55;
+}
+
+.editor-hint code {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--code-block-bg, var(--card-bg));
+    font-family: var(--mono);
+    font-size: 11px;
+    opacity: 0.95;
+}
+
+.editor-error {
+    font-size: 13px;
+    color: var(--danger);
+}
+
+.editor-submit {
+    margin-inline-start: auto;
+    padding: 10px 24px;
 
     border: none;
     border-radius: 999px;
@@ -88,28 +201,80 @@
         transform 0.2s ease;
 }
 
-.editor button:hover:not(:disabled) {
+.editor-submit:hover:not(:disabled) {
     background: var(--brand-strong);
     transform: translateY(-1px);
 }
 
-/* 标题或正文为空时 disabled，视觉上要明显"现在点不动" */
-.editor button:disabled {
+.editor-submit:disabled {
     opacity: 0.45;
     cursor: not-allowed;
     transform: none;
 }
 
+.editor-ghost {
+    padding: 7px 16px;
+
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: transparent;
+
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+
+    transition:
+        color 0.2s ease,
+        border-color 0.2s ease,
+        background-color 0.2s ease;
+}
+
+.editor-ghost:hover {
+    color: var(--brand-strong);
+    border-color: var(--brand);
+    background: var(--brand-weak);
+}
+
+.editor-ghost[aria-pressed="true"] {
+    color: var(--brand-strong);
+    border-color: var(--brand);
+}
+
+/* ---------- 宽屏分屏 ---------- */
+
+/* 只在预览打开、且屏幕够宽时并排。1000px 是下限：
+   再窄下去两栏各不到 460px，代码块会频繁横向滚动 */
+@media (min-width: 1000px) {
+    .editor.is-previewing .editor-panes {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .editor.is-previewing .editor-preview {
+        max-height: none;
+    }
+}
+
 @media (max-width: 768px) {
     .editor {
-        padding: 24px var(--gutter) 40px;
+        padding: 20px var(--gutter) 36px;
     }
 
     .editor-title {
         font-size: 18px;
     }
 
-    .editor-content {
-        min-height: 240px;
+    .editor-content,
+    .editor-preview {
+        min-height: 300px;
+    }
+
+    .editor-foot {
+        gap: 10px;
+    }
+
+    .editor-submit {
+        width: 100%;
+        margin-inline-start: 0;
     }
 }

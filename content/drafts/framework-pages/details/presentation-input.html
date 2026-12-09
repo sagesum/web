@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>操作 → Service · CatAndFishFramework</title>
+<link rel="stylesheet" href="detail.css">
+</head>
+<body>
+<main>
+  <header>
+    <a href="../framework-layers-preview.html#presentation">← 返回框架结构图</a>
+    <h1>操作 → Service</h1>
+    <p>按钮如何调用负责业务规则的 Service？</p>
+  </header>
+  <article class="topic">
+    <section>
+      <h2>相关类型与职责</h2>
+      <p>UIView 管理界面生命周期。ShopService 接收商品和数量，处理购买规则。</p>
+    </section>
+    <section>
+      <h2>怎么用</h2>
+      <p>在 UIView 创建时绑定按钮事件，再把操作交给已登记的服务。</p>
+      <pre><code>// 放在 UIView 子类中，ShopService 属于示例业务。
+[Inject] private ShopService _shop;
+
+private void OnBuyClicked()
+{
+    // 商品和数量来自当前界面选择。
+    _shop.BuyGoods(_selectedGoods, 1);
+}</code></pre>
+    </section>
+    <section>
+      <h2>调用链</h2>
+      <figure class="diagram">
+        <figcaption>按钮点击怎样进入业务逻辑</figcaption>
+        <ol class="diagram-flow">
+          <li><strong>购买按钮</strong><span>收集商品和数量</span></li>
+          <li><strong>UIView</strong><span>回调调用服务</span></li>
+          <li><strong>ShopService</strong><span>校验并更新 Model</span></li>
+        </ol>
+      </figure>
+      <ol class="call-chain">
+        <li>UIService 首次打开视图时，使用架构解析 UIView 上的 [Inject] 成员。</li>
+        <li>按钮触发 OnBuyClicked()，界面把商品和数量传给业务方法。</li>
+        <li>Service 检查余额和库存，成功后更新数据。</li>
+      </ol>
+    </section>
+    <section>
+      <h2>使用边界</h2>
+      <p>普通 MonoBehaviour 可以通过 Architecture.Instance 获取服务。UIView 的自动注入发生在框架管理的打开流程中。</p>
+    </section>
+    <section>
+      <h2>相关条目</h2>
+      <ul>
+        <li><a href="core-service.html">Service</a></li>
+        <li><a href="presentation-output.html">表现层接收通知</a></li>
+      </ul>
+    </section>
+  </article>
+</main>
+</body>
+</html>

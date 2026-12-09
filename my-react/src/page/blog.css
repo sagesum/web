@@ -5,6 +5,121 @@
  * 都不会命中这里。
  */
 
+/* ---- 文章标签和发布入口 ---- */
+
+#root > nav.blog-toolbar {
+    box-sizing: border-box;
+    flex: 0 0 auto;
+    align-self: stretch;
+    width: 100%;
+
+    padding: 30px var(--gutter) 0;
+
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    text-align: left;
+}
+
+.blog-tags {
+    display: flex;
+    flex: 1 1 450px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.blog-tag {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 13px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--card-bg);
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.2;
+    text-decoration: none;
+}
+
+.blog-tag:hover {
+    border-color: var(--brand);
+    color: var(--text-h);
+}
+
+.blog-tag[aria-current] {
+    border-color: var(--brand);
+    background: var(--brand-weak);
+    color: var(--brand-strong);
+    font-weight: 600;
+}
+
+.blog-tag:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 3px;
+}
+
+.blog-tag-error {
+    color: var(--text);
+    font-size: 13px;
+}
+
+/* 工具条自己已经提供了上边距，列表顶部那段 52px 空白要收掉 */
+#root > nav.blog-toolbar + ul {
+    padding-block-start: 18px;
+}
+
+/* 主按钮：青紫渐变 + 发光 */
+.create-post {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    margin-inline-start: auto;
+    gap: 7px;
+
+    padding: 8px 18px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: linear-gradient(120deg, var(--brand), var(--brand-2));
+
+    /* theme.css 里的 a { color: var(--brand) } 会盖过来，必须显式指定 */
+    color: #041016;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+
+    box-shadow: var(--glow);
+    transition:
+        transform 0.16s ease,
+        box-shadow 0.24s ease,
+        filter 0.2s ease;
+
+    -webkit-tap-highlight-color: transparent;
+}
+
+.create-post:hover {
+    color: #041016;
+    transform: translateY(-1px);
+    filter: brightness(1.08);
+    box-shadow:
+        0 0 28px var(--brand-weak),
+        0 0 0 1px var(--brand);
+}
+
+.create-post:active {
+    transform: scale(0.96);
+}
+
+.create-post-icon {
+    flex: 0 0 auto;
+    width: 15px;
+    height: 15px;
+}
+
 #root > ul {
     /* #root 是 flex column 且 text-align: center，先把这两点掰回来 */
     flex: 1;
@@ -71,7 +186,57 @@
     text-overflow: ellipsis;
 }
 
+/* 元信息行：发布时间 · 浏览 · 点赞
+ * 等宽字体 + 小字号，和正文形成层次，不会跟标题抢注意力 */
+#root > ul > li > a > .post-meta {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 10px;
+
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--text);
+    opacity: 0.7;
+
+    transition: opacity 0.2s ease;
+}
+
+#root > ul > li > a:hover > .post-meta {
+    opacity: 1;
+}
+
+#root > ul > li > a > .post-meta > .post-meta-date {
+    color: var(--text);
+}
+
+#root > ul > li > a > .post-meta > .post-meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+
+    /* 数字用等宽字体，位数变化时不会左右抖 */
+    font-variant-numeric: tabular-nums;
+}
+
+#root > ul > li > a > .post-meta .post-meta-icon {
+    flex: 0 0 auto;
+    width: 13px;
+    height: 13px;
+    opacity: 0.85;
+}
+
 @media (max-width: 768px) {
+    #root > nav.blog-toolbar {
+        padding: 20px var(--gutter) 0;
+    }
+
+    .create-post {
+        padding: 7px 15px;
+        font-size: 13px;
+    }
+
     #root > ul {
         padding: 28px var(--gutter);
         grid-template-columns: 1fr;
@@ -84,6 +249,12 @@
 
     #root > ul > li > a > h4 {
         font-size: 16px;
+    }
+
+    #root > ul > li > a > .post-meta {
+        gap: 12px;
+        margin-top: 8px;
+        font-size: 11.5px;
     }
 }
 
@@ -107,6 +278,10 @@
     line-height: 1.6;
     color: var(--text);
     text-align: center; /* #root 已是 center，这里显式写一遍，免得将来加 flex 布局被改掉 */
+}
+
+.blog-empty {
+    margin-block-start: 32px;
 }
 
 /* 加载态：加个呼吸动画，让人知道不是卡死了 */
